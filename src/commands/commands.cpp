@@ -241,8 +241,8 @@ void print_branch_tree(App& app, const Archive& a, bool tree, bool releases, int
     return;
   }
   /* Tree form: (系统分支) markers, releases namespaces unfolded. */
-  app.ui.line("/（" + std::string(msg("list.tree.sys")) + "）");
-  app.ui.line("  branches/（" + std::string(msg("list.tree.sys")) + "）");
+  app.ui.line("/" + std::string(msg("list.paren.l")) + std::string(msg("list.tree.sys")) + std::string(msg("list.paren.r")));
+  app.ui.line("  branches/" + std::string(msg("list.paren.l")) + std::string(msg("list.tree.sys")) + std::string(msg("list.paren.r")));
   for (const auto& b : all) {
     if (b.path == "/") continue;
     const std::string rel = b.path.substr(1);
@@ -252,11 +252,11 @@ void print_branch_tree(App& app, const Archive& a, bool tree, bool releases, int
     for (std::size_t i = 0; i < depth; ++i) line += "    ";
     line += b.name;
     if (b.head_seq == 0) line += "/";
-    line += "（" + std::string(b.head_seq == 0 ? msg("list.tree.node") : msg("list.tree.branch")) + "）";
+    line += std::string(msg("list.paren.l")) + std::string(b.head_seq == 0 ? msg("list.tree.node") : msg("list.tree.branch")) + std::string(msg("list.paren.r"));
     app.ui.line(line);
     if (b.head_seq == 0) ++nodes; else ++branches;
   }
-  app.ui.line("  releases/（" + std::string(msg("list.tree.releases_note")) + "）");
+  app.ui.line("  releases/" + std::string(msg("list.paren.l")) + std::string(msg("list.tree.releases_note")) + std::string(msg("list.paren.r")));
   app.ui.line("    tag/");
   app.ui.line("      v1.0");
   app.ui.line("    rawdata/");

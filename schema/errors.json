@@ -13,7 +13,7 @@
    "text": {
     "en": "cannot open file",
     "zh-cn": "无法打开文件",
-    "tr-cn": "无法打開文件",
+    "tr-cn": "無法打開文件",
     "am-en": "cannot open file"
    }
   },
@@ -22,7 +22,7 @@
    "text": {
     "en": "cannot read file",
     "zh-cn": "无法读取文件",
-    "tr-cn": "无法讀取文件",
+    "tr-cn": "無法讀取文件",
     "am-en": "cannot read file"
    }
   },
@@ -31,7 +31,7 @@
    "text": {
     "en": "cannot write file",
     "zh-cn": "无法写入文件",
-    "tr-cn": "无法寫入文件",
+    "tr-cn": "無法寫入文件",
     "am-en": "cannot write file"
    }
   },
@@ -40,7 +40,7 @@
    "text": {
     "en": "cannot rename file",
     "zh-cn": "无法重命名文件",
-    "tr-cn": "无法重命名文件",
+    "tr-cn": "無法重命名文件",
     "am-en": "cannot rename file"
    }
   },
@@ -49,7 +49,7 @@
    "text": {
     "en": "cannot delete file",
     "zh-cn": "无法删除文件",
-    "tr-cn": "无法刪除文件",
+    "tr-cn": "無法刪除文件",
     "am-en": "cannot delete file"
    }
   },
@@ -58,7 +58,7 @@
    "text": {
     "en": "cannot create directory",
     "zh-cn": "无法创建目录",
-    "tr-cn": "无法創建目錄",
+    "tr-cn": "無法創建目錄",
     "am-en": "cannot create directory"
    }
   },
@@ -67,7 +67,7 @@
    "text": {
     "en": "cannot remove directory",
     "zh-cn": "无法删除目录",
-    "tr-cn": "无法刪除目錄",
+    "tr-cn": "無法刪除目錄",
     "am-en": "cannot remove directory"
    }
   },
@@ -76,7 +76,7 @@
    "text": {
     "en": "cannot stat path",
     "zh-cn": "无法获取路径信息",
-    "tr-cn": "无法獲取路徑信息",
+    "tr-cn": "無法獲取路徑信息",
     "am-en": "cannot stat path"
    }
   },
@@ -103,7 +103,7 @@
    "text": {
     "en": "path is too long",
     "zh-cn": "路径过长",
-    "tr-cn": "路徑过長",
+    "tr-cn": "路徑過長",
     "am-en": "path is too long"
    }
   },
@@ -112,7 +112,7 @@
    "text": {
     "en": "invalid path name",
     "zh-cn": "路径名称无效",
-    "tr-cn": "路徑名稱无效",
+    "tr-cn": "路徑名稱無效",
     "am-en": "invalid path name"
    }
   },
@@ -130,7 +130,7 @@
    "text": {
     "en": "path escapes archive root",
     "zh-cn": "路径超出存档根目录",
-    "tr-cn": "路徑超出存档根目錄",
+    "tr-cn": "路徑超出存檔根目錄",
     "am-en": "path escapes archive root"
    }
   },
@@ -139,7 +139,7 @@
    "text": {
     "en": "too many symbolic links",
     "zh-cn": "符号链接层数过多",
-    "tr-cn": "符號鏈接層数过多",
+    "tr-cn": "符號鏈接層數過多",
     "am-en": "too many symbolic links"
    }
   },
@@ -157,7 +157,7 @@
    "text": {
     "en": "temporary file cannot be created",
     "zh-cn": "无法创建临时文件",
-    "tr-cn": "无法創建臨時文件",
+    "tr-cn": "無法創建臨時文件",
     "am-en": "temporary file cannot be created"
    }
   },
@@ -211,7 +211,7 @@
    "text": {
     "en": "connection refused",
     "zh-cn": "连接被拒绝",
-    "tr-cn": "連接被拒绝",
+    "tr-cn": "連接被拒絕",
     "am-en": "connection refused"
    }
   },
@@ -220,7 +220,7 @@
    "text": {
     "en": "host name cannot be resolved",
     "zh-cn": "无法解析主机名",
-    "tr-cn": "无法解析主機名",
+    "tr-cn": "無法解析主機名",
     "am-en": "host name cannot be resolved"
    }
   },
@@ -238,7 +238,7 @@
    "text": {
     "en": "server certificate is invalid",
     "zh-cn": "服务器证书无效",
-    "tr-cn": "服务器證書无效",
+    "tr-cn": "服务器證書無效",
     "am-en": "server certificate is invalid"
    }
   },
@@ -256,7 +256,7 @@
    "text": {
     "en": "request was rate limited",
     "zh-cn": "请求被限流",
-    "tr-cn": "请求被限流",
+    "tr-cn": "請求被限流",
     "am-en": "request was rate limited"
    }
   },
@@ -292,7 +292,7 @@
    "text": {
     "en": "response body is too large",
     "zh-cn": "响应体过大",
-    "tr-cn": "響應體过大",
+    "tr-cn": "響應體過大",
     "am-en": "response body is too large"
    }
   },
@@ -301,7 +301,7 @@
    "text": {
     "en": "range request was rejected",
     "zh-cn": "范围请求被拒绝",
-    "tr-cn": "範圍请求被拒绝",
+    "tr-cn": "範圍請求被拒絕",
     "am-en": "range request was rejected"
    }
   },
@@ -319,7 +319,7 @@
    "text": {
     "en": "checksum of downloaded data differs",
     "zh-cn": "下载数据摘要不一致",
-    "tr-cn": "下載数據摘要不一致",
+    "tr-cn": "下載數據摘要不一致",
     "am-en": "checksum of downloaded data differs"
    }
   },
@@ -337,7 +337,7 @@
    "text": {
     "en": "too many redirects",
     "zh-cn": "重定向次数过多",
-    "tr-cn": "重定向次数过多",
+    "tr-cn": "重定向次數過多",
     "am-en": "too many redirects"
    }
   },
@@ -346,7 +346,7 @@
    "text": {
     "en": "network is offline",
     "zh-cn": "网络已离线",
-    "tr-cn": "網絡已离线",
+    "tr-cn": "網絡已離線",
     "am-en": "network is offline"
    }
   },
@@ -355,7 +355,7 @@
    "text": {
     "en": "request body encoding failed",
     "zh-cn": "请求体编码失败",
-    "tr-cn": "请求體編碼失敗",
+    "tr-cn": "請求體編碼失敗",
     "am-en": "request body encoding failed"
    }
   },
@@ -382,7 +382,7 @@
    "text": {
     "en": "token is invalid",
     "zh-cn": "令牌无效",
-    "tr-cn": "令牌无效",
+    "tr-cn": "令牌無效",
     "am-en": "token is invalid"
    }
   },
@@ -391,7 +391,7 @@
    "text": {
     "en": "token has expired",
     "zh-cn": "令牌已过期",
-    "tr-cn": "令牌已过期",
+    "tr-cn": "令牌已過期",
     "am-en": "token has expired"
    }
   },
@@ -427,7 +427,7 @@
    "text": {
     "en": "device authorization was denied",
     "zh-cn": "设备授权被拒绝",
-    "tr-cn": "設備授權被拒绝",
+    "tr-cn": "設備授權被拒絕",
     "am-en": "device authorization was denied"
    }
   },
@@ -481,7 +481,7 @@
    "text": {
     "en": "token cannot be stored securely",
     "zh-cn": "令牌无法安全保存",
-    "tr-cn": "令牌无法安全保存",
+    "tr-cn": "令牌無法安全保存",
     "am-en": "token cannot be stored securely"
    }
   },
@@ -490,7 +490,7 @@
    "text": {
     "en": "remote rejected the credentials",
     "zh-cn": "远程拒绝了凭据",
-    "tr-cn": "遠程拒绝了憑據",
+    "tr-cn": "遠程拒絕了憑據",
     "am-en": "remote rejected the credentials"
    }
   },
@@ -508,7 +508,7 @@
    "text": {
     "en": "remote URL is invalid",
     "zh-cn": "远程地址无效",
-    "tr-cn": "遠程地址无效",
+    "tr-cn": "遠程地址無效",
     "am-en": "remote URL is invalid"
    }
   },
@@ -526,7 +526,7 @@
    "text": {
     "en": "release tag is not allowed",
     "zh-cn": "发布标签不被允许",
-    "tr-cn": "发布標签不被允許",
+    "tr-cn": "發布標簽不被允許",
     "am-en": "release tag is not allowed"
    }
   },
@@ -535,7 +535,7 @@
    "text": {
     "en": "release already exists",
     "zh-cn": "发布已存在",
-    "tr-cn": "发布已存在",
+    "tr-cn": "發布已存在",
     "am-en": "release already exists"
    }
   },
@@ -544,7 +544,7 @@
    "text": {
     "en": "asset upload was rejected",
     "zh-cn": "资源上传被拒绝",
-    "tr-cn": "資源上传被拒绝",
+    "tr-cn": "資源上傳被拒絕",
     "am-en": "asset upload was rejected"
    }
   },
@@ -598,7 +598,7 @@
    "text": {
     "en": "object cannot be written",
     "zh-cn": "无法写入对象",
-    "tr-cn": "无法寫入對象",
+    "tr-cn": "無法寫入對象",
     "am-en": "object cannot be written"
    }
   },
@@ -643,7 +643,7 @@
    "text": {
     "en": "compressed block header is invalid",
     "zh-cn": "压缩块头无效",
-    "tr-cn": "壓縮塊頭无效",
+    "tr-cn": "壓縮塊頭無效",
     "am-en": "compressed block header is invalid"
    }
   },
@@ -670,7 +670,7 @@
    "text": {
     "en": "garbage collection refused",
     "zh-cn": "垃圾回收被拒绝",
-    "tr-cn": "垃圾回收被拒绝",
+    "tr-cn": "垃圾回收被拒絕",
     "am-en": "garbage collection refused"
    }
   },
@@ -733,7 +733,7 @@
    "text": {
     "en": "archive is not initialized",
     "zh-cn": "存档未初始化",
-    "tr-cn": "存档未初始化",
+    "tr-cn": "存檔未初始化",
     "am-en": "archive is not initialized"
    }
   },
@@ -742,7 +742,7 @@
    "text": {
     "en": "archive metadata is corrupt",
     "zh-cn": "存档元数据损坏",
-    "tr-cn": "存档元数據損壞",
+    "tr-cn": "存檔元數據損壞",
     "am-en": "archive metadata is corrupt"
    }
   },
@@ -751,7 +751,7 @@
    "text": {
     "en": "archive version is unsupported",
     "zh-cn": "存档版本不受支持",
-    "tr-cn": "存档版本不受支持",
+    "tr-cn": "存檔版本不受支持",
     "am-en": "archive version is unsupported"
    }
   },
@@ -778,7 +778,7 @@
    "text": {
     "en": "branch name is invalid",
     "zh-cn": "分支名称无效",
-    "tr-cn": "分支名稱无效",
+    "tr-cn": "分支名稱無效",
     "am-en": "branch name is invalid"
    }
   },
@@ -841,7 +841,7 @@
    "text": {
     "en": "delta cannot be applied",
     "zh-cn": "无法应用增量",
-    "tr-cn": "无法應用增量",
+    "tr-cn": "無法應用增量",
     "am-en": "delta cannot be applied"
    }
   },
@@ -850,7 +850,7 @@
    "text": {
     "en": "rollback target is invalid",
     "zh-cn": "回滚目标无效",
-    "tr-cn": "回滾目標无效",
+    "tr-cn": "回滾目標無效",
     "am-en": "rollback target is invalid"
    }
   },
@@ -868,7 +868,7 @@
    "text": {
     "en": "archive type does not allow operation",
     "zh-cn": "存档类型不允许该操作",
-    "tr-cn": "存档類型不允許該操作",
+    "tr-cn": "存檔類型不允許該操作",
     "am-en": "archive type does not allow operation"
    }
   },
@@ -877,7 +877,7 @@
    "text": {
     "en": "archive is busy",
     "zh-cn": "存档正忙",
-    "tr-cn": "存档正忙",
+    "tr-cn": "存檔正忙",
     "am-en": "archive is busy"
    }
   },
@@ -886,7 +886,7 @@
    "text": {
     "en": "archive root is not a directory",
     "zh-cn": "存档根不是目录",
-    "tr-cn": "存档根不是目錄",
+    "tr-cn": "存檔根不是目錄",
     "am-en": "archive root is not a directory"
    }
   },
@@ -895,7 +895,7 @@
    "text": {
     "en": "archive is on a different volume",
     "zh-cn": "存档位于不同卷",
-    "tr-cn": "存档位於不同卷",
+    "tr-cn": "存檔位於不同卷",
     "am-en": "archive is on a different volume"
    }
   },
@@ -904,7 +904,7 @@
    "text": {
     "en": "release branch is protected",
     "zh-cn": "发布分支受保护",
-    "tr-cn": "发布分支受保護",
+    "tr-cn": "發布分支受保護",
     "am-en": "release branch is protected"
    }
   },
@@ -940,7 +940,7 @@
    "text": {
     "en": "manifest entry path is invalid",
     "zh-cn": "清单条目路径无效",
-    "tr-cn": "清單條目路徑无效",
+    "tr-cn": "清單條目路徑無效",
     "am-en": "manifest entry path is invalid"
    }
   },
@@ -976,7 +976,7 @@
    "text": {
     "en": "manifest parent reference is invalid",
     "zh-cn": "清单父引用无效",
-    "tr-cn": "清單父引用无效",
+    "tr-cn": "清單父引用無效",
     "am-en": "manifest parent reference is invalid"
    }
   },
@@ -1012,7 +1012,7 @@
    "text": {
     "en": "manifest is too large",
     "zh-cn": "清单过大",
-    "tr-cn": "清單过大",
+    "tr-cn": "清單過大",
     "am-en": "manifest is too large"
    }
   },
@@ -1021,7 +1021,7 @@
    "text": {
     "en": "manifest has too many entries",
     "zh-cn": "清单条目过多",
-    "tr-cn": "清單條目过多",
+    "tr-cn": "清單條目過多",
     "am-en": "manifest has too many entries"
    }
   },
@@ -1075,7 +1075,7 @@
    "text": {
     "en": "manifest mode bits are invalid",
     "zh-cn": "清单权限位无效",
-    "tr-cn": "清單權限位无效",
+    "tr-cn": "清單權限位無效",
     "am-en": "manifest mode bits are invalid"
    }
   },
@@ -1093,7 +1093,7 @@
    "text": {
     "en": "protocol message is malformed",
     "zh-cn": "协议消息格式错误",
-    "tr-cn": "协议消息格式錯誤",
+    "tr-cn": "协議消息格式錯誤",
     "am-en": "protocol message is malformed"
    }
   },
@@ -1102,7 +1102,7 @@
    "text": {
     "en": "protocol version is unsupported",
     "zh-cn": "协议版本不受支持",
-    "tr-cn": "协议版本不受支持",
+    "tr-cn": "协議版本不受支持",
     "am-en": "protocol version is unsupported"
    }
   },
@@ -1111,7 +1111,7 @@
    "text": {
     "en": "protocol field is missing",
     "zh-cn": "协议字段缺失",
-    "tr-cn": "协议字段缺失",
+    "tr-cn": "协議字段缺失",
     "am-en": "protocol field is missing"
    }
   },
@@ -1120,7 +1120,7 @@
    "text": {
     "en": "protocol field type is unexpected",
     "zh-cn": "协议字段类型不符",
-    "tr-cn": "协议字段類型不符",
+    "tr-cn": "协議字段類型不符",
     "am-en": "protocol field type is unexpected"
    }
   },
@@ -1129,7 +1129,7 @@
    "text": {
     "en": "protocol field value is out of range",
     "zh-cn": "协议字段值超出范围",
-    "tr-cn": "协议字段值超出範圍",
+    "tr-cn": "协議字段值超出範圍",
     "am-en": "protocol field value is out of range"
    }
   },
@@ -1138,7 +1138,7 @@
    "text": {
     "en": "protocol frame is truncated",
     "zh-cn": "协议帧被截断",
-    "tr-cn": "协议幀被截斷",
+    "tr-cn": "协議幀被截斷",
     "am-en": "protocol frame is truncated"
    }
   },
@@ -1147,7 +1147,7 @@
    "text": {
     "en": "protocol frame checksum differs",
     "zh-cn": "协议帧校验不一致",
-    "tr-cn": "协议幀校驗不一致",
+    "tr-cn": "协議幀校驗不一致",
     "am-en": "protocol frame checksum differs"
    }
   },
@@ -1156,7 +1156,7 @@
    "text": {
     "en": "protocol frame is too large",
     "zh-cn": "协议帧过大",
-    "tr-cn": "协议幀过大",
+    "tr-cn": "协議幀過大",
     "am-en": "protocol frame is too large"
    }
   },
@@ -1165,7 +1165,7 @@
    "text": {
     "en": "protocol magic does not match",
     "zh-cn": "协议魔数不匹配",
-    "tr-cn": "协议魔数不匹配",
+    "tr-cn": "协議魔數不匹配",
     "am-en": "protocol magic does not match"
    }
   },
@@ -1174,7 +1174,7 @@
    "text": {
     "en": "protocol chunk order is wrong",
     "zh-cn": "协议分块顺序错误",
-    "tr-cn": "协议分塊順序錯誤",
+    "tr-cn": "协議分塊順序錯誤",
     "am-en": "protocol chunk order is wrong"
    }
   },
@@ -1183,7 +1183,7 @@
    "text": {
     "en": "protocol stream ended unexpectedly",
     "zh-cn": "协议流意外结束",
-    "tr-cn": "协议流意外結束",
+    "tr-cn": "协議流意外結束",
     "am-en": "protocol stream ended unexpectedly"
    }
   },
@@ -1192,7 +1192,7 @@
    "text": {
     "en": "ivpack header is invalid",
     "zh-cn": "ivpack 头无效",
-    "tr-cn": "ivpack 頭无效",
+    "tr-cn": "ivpack 頭無效",
     "am-en": "ivpack header is invalid"
    }
   },
@@ -1201,7 +1201,7 @@
    "text": {
     "en": "ivpack block index is invalid",
     "zh-cn": "ivpack 块索引无效",
-    "tr-cn": "ivpack 塊索引无效",
+    "tr-cn": "ivpack 塊索引無效",
     "am-en": "ivpack block index is invalid"
    }
   },
@@ -1210,7 +1210,7 @@
    "text": {
     "en": "ivpack block count is zero",
     "zh-cn": "ivpack 块数为零",
-    "tr-cn": "ivpack 塊数為零",
+    "tr-cn": "ivpack 塊數為零",
     "am-en": "ivpack block count is zero"
    }
   },
@@ -1228,7 +1228,7 @@
    "text": {
     "en": "JSON document is malformed",
     "zh-cn": "JSON 文档格式错误",
-    "tr-cn": "JSON 文档格式錯誤",
+    "tr-cn": "JSON 文檔格式錯誤",
     "am-en": "JSON document is malformed"
    }
   },
@@ -1246,7 +1246,7 @@
    "text": {
     "en": "JSON nesting is too deep",
     "zh-cn": "JSON 嵌套过深",
-    "tr-cn": "JSON 嵌套过深",
+    "tr-cn": "JSON 嵌套過深",
     "am-en": "JSON nesting is too deep"
    }
   },
@@ -1255,7 +1255,7 @@
    "text": {
     "en": "JSON number is out of range",
     "zh-cn": "JSON 数字超出范围",
-    "tr-cn": "JSON 数字超出範圍",
+    "tr-cn": "JSON 數字超出範圍",
     "am-en": "JSON number is out of range"
    }
   },
@@ -1291,7 +1291,7 @@
    "text": {
     "en": "settings value is invalid",
     "zh-cn": "设置值无效",
-    "tr-cn": "設置值无效",
+    "tr-cn": "設置值無效",
     "am-en": "settings value is invalid"
    }
   },
@@ -1318,7 +1318,7 @@
    "text": {
     "en": "settings cannot be saved",
     "zh-cn": "设置无法保存",
-    "tr-cn": "設置无法保存",
+    "tr-cn": "設置無法保存",
     "am-en": "settings cannot be saved"
    }
   },
@@ -1354,7 +1354,7 @@
    "text": {
     "en": "URL setting name is invalid",
     "zh-cn": "URL 设置名无效",
-    "tr-cn": "URL 設置名无效",
+    "tr-cn": "URL 設置名無效",
     "am-en": "URL setting name is invalid"
    }
   },
@@ -1390,7 +1390,7 @@
    "text": {
     "en": "settings directory cannot be created",
     "zh-cn": "无法创建设置目录",
-    "tr-cn": "无法創建設置目錄",
+    "tr-cn": "無法創建設置目錄",
     "am-en": "settings directory cannot be created"
    }
   },
@@ -1417,7 +1417,7 @@
    "text": {
     "en": "setting name is too long",
     "zh-cn": "设置名过长",
-    "tr-cn": "設置名过長",
+    "tr-cn": "設置名過長",
     "am-en": "setting name is too long"
    }
   },
@@ -1426,7 +1426,7 @@
    "text": {
     "en": "setting string is too long",
     "zh-cn": "设置字符串过长",
-    "tr-cn": "設置字符串过長",
+    "tr-cn": "設置字符串過長",
     "am-en": "setting string is too long"
    }
   },
@@ -1444,7 +1444,7 @@
    "text": {
     "en": "numeric setting is not a number",
     "zh-cn": "数值设置不是数字",
-    "tr-cn": "数值設置不是数字",
+    "tr-cn": "數值設置不是數字",
     "am-en": "numeric setting is not a number"
    }
   },
@@ -1453,7 +1453,7 @@
    "text": {
     "en": "UTF-8 sequence is invalid",
     "zh-cn": "UTF-8 序列无效",
-    "tr-cn": "UTF-8 序列无效",
+    "tr-cn": "UTF-8 序列無效",
     "am-en": "UTF-8 sequence is invalid"
    }
   },
@@ -1471,7 +1471,7 @@
    "text": {
     "en": "UTF-8 sequence is overlong",
     "zh-cn": "UTF-8 序列过长编码",
-    "tr-cn": "UTF-8 序列过長編碼",
+    "tr-cn": "UTF-8 序列過長編碼",
     "am-en": "UTF-8 sequence is overlong"
    }
   },
@@ -1588,7 +1588,7 @@
    "text": {
     "en": "text is too long to format",
     "zh-cn": "文本过长无法格式化",
-    "tr-cn": "文本过長无法格式化",
+    "tr-cn": "文本過長無法格式化",
     "am-en": "text is too long to format"
    }
   },
@@ -1597,7 +1597,7 @@
    "text": {
     "en": "format placeholder count differs",
     "zh-cn": "格式占位符数量不一致",
-    "tr-cn": "格式占位符数量不一致",
+    "tr-cn": "格式占位符數量不一致",
     "am-en": "format placeholder count differs"
    }
   },
@@ -1606,7 +1606,7 @@
    "text": {
     "en": "format placeholder is invalid",
     "zh-cn": "格式占位符无效",
-    "tr-cn": "格式占位符无效",
+    "tr-cn": "格式占位符無效",
     "am-en": "format placeholder is invalid"
    }
   },
@@ -1615,7 +1615,7 @@
    "text": {
     "en": "locale data is missing",
     "zh-cn": "区域数据缺失",
-    "tr-cn": "區域数據缺失",
+    "tr-cn": "區域數據缺失",
     "am-en": "locale data is missing"
    }
   },
@@ -1660,7 +1660,7 @@
    "text": {
     "en": "hex string is invalid",
     "zh-cn": "十六进制字符串无效",
-    "tr-cn": "十六進制字符串无效",
+    "tr-cn": "十六進制字符串無效",
     "am-en": "hex string is invalid"
    }
   },
@@ -1669,7 +1669,7 @@
    "text": {
     "en": "base64 string is invalid",
     "zh-cn": "Base64 字符串无效",
-    "tr-cn": "Base64 字符串无效",
+    "tr-cn": "Base64 字符串無效",
     "am-en": "base64 string is invalid"
    }
   },
@@ -1687,7 +1687,7 @@
    "text": {
     "en": "signature verification failed",
     "zh-cn": "签名校验失败",
-    "tr-cn": "签名校驗失敗",
+    "tr-cn": "簽名校驗失敗",
     "am-en": "signature verification failed"
    }
   },
@@ -1705,7 +1705,7 @@
    "text": {
     "en": "key format is invalid",
     "zh-cn": "密钥格式无效",
-    "tr-cn": "密鑰格式无效",
+    "tr-cn": "密鑰格式無效",
     "am-en": "key format is invalid"
    }
   },
@@ -1741,7 +1741,7 @@
    "text": {
     "en": "nonce was reused",
     "zh-cn": "随机数被重用",
-    "tr-cn": "隨機数被重用",
+    "tr-cn": "隨機數被重用",
     "am-en": "nonce was reused"
    }
   },
@@ -1759,7 +1759,7 @@
    "text": {
     "en": "authenticated tag does not match",
     "zh-cn": "认证标签不匹配",
-    "tr-cn": "認證標签不匹配",
+    "tr-cn": "認證標簽不匹配",
     "am-en": "authenticated tag does not match"
    }
   },
@@ -1786,7 +1786,7 @@
    "text": {
     "en": "hash streaming state is invalid",
     "zh-cn": "哈希流状态无效",
-    "tr-cn": "哈希流狀態无效",
+    "tr-cn": "哈希流狀態無效",
     "am-en": "hash streaming state is invalid"
    }
   },
@@ -1804,7 +1804,7 @@
    "text": {
     "en": "checksum manifest cannot be parsed",
     "zh-cn": "校验清单无法解析",
-    "tr-cn": "校驗清單无法解析",
+    "tr-cn": "校驗清單無法解析",
     "am-en": "checksum manifest cannot be parsed"
    }
   },
@@ -1822,7 +1822,7 @@
    "text": {
     "en": "self-test case was skipped",
     "zh-cn": "自测用例被跳过",
-    "tr-cn": "自測用例被跳过",
+    "tr-cn": "自測用例被跳過",
     "am-en": "self-test case was skipped"
    }
   },
@@ -1849,7 +1849,7 @@
    "text": {
     "en": "self-test filter matched nothing",
     "zh-cn": "自测过滤未匹配任何用例",
-    "tr-cn": "自測过濾未匹配任何用例",
+    "tr-cn": "自測過濾未匹配任何用例",
     "am-en": "self-test filter matched nothing"
    }
   },
@@ -1894,7 +1894,7 @@
    "text": {
     "en": "benchmark duration is too short",
     "zh-cn": "基准测试时长过短",
-    "tr-cn": "基准測試時長过短",
+    "tr-cn": "基准測試時長過短",
     "am-en": "benchmark duration is too short"
    }
   },
@@ -1930,7 +1930,7 @@
    "text": {
     "en": "generated file is out of date",
     "zh-cn": "生成文件已过期",
-    "tr-cn": "生成文件已过期",
+    "tr-cn": "生成文件已過期",
     "am-en": "generated file is out of date"
    }
   },
@@ -1993,7 +1993,7 @@
    "text": {
     "en": "archive is not registered",
     "zh-cn": "存档未注册",
-    "tr-cn": "存档未注冊",
+    "tr-cn": "存檔未注冊",
     "am-en": "archive is not registered"
    }
   },
@@ -2002,7 +2002,7 @@
    "text": {
     "en": "archive is already registered",
     "zh-cn": "存档已注册",
-    "tr-cn": "存档已注冊",
+    "tr-cn": "存檔已注冊",
     "am-en": "archive is already registered"
    }
   },
@@ -2029,7 +2029,7 @@
    "text": {
     "en": "registry alias is invalid",
     "zh-cn": "注册表别名无效",
-    "tr-cn": "注冊表別名无效",
+    "tr-cn": "注冊表別名無效",
     "am-en": "registry alias is invalid"
    }
   },
@@ -2047,7 +2047,7 @@
    "text": {
     "en": "registry cannot be saved",
     "zh-cn": "注册表无法保存",
-    "tr-cn": "注冊表无法保存",
+    "tr-cn": "注冊表無法保存",
     "am-en": "registry cannot be saved"
    }
   },
@@ -2065,7 +2065,7 @@
    "text": {
     "en": "registry has too many entries",
     "zh-cn": "注册表条目过多",
-    "tr-cn": "注冊表條目过多",
+    "tr-cn": "注冊表條目過多",
     "am-en": "registry has too many entries"
    }
   },
@@ -2128,7 +2128,7 @@
    "text": {
     "en": "argument count is wrong",
     "zh-cn": "参数数量错误",
-    "tr-cn": "參数数量錯誤",
+    "tr-cn": "參數數量錯誤",
     "am-en": "argument count is wrong"
    }
   },
@@ -2155,7 +2155,7 @@
    "text": {
     "en": "option value was rejected",
     "zh-cn": "选项值被拒绝",
-    "tr-cn": "選項值被拒绝",
+    "tr-cn": "選項值被拒絕",
     "am-en": "option value was rejected"
    }
   },

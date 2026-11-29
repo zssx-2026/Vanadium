@@ -100,6 +100,57 @@ SetCompressor /SOLID zlib
   !endif
 !macroend
 
+; ---- post-install verification ----------------------------------------------
+; build.ps1 writes payload_verify.nsh: one PVF call per payload file, each
+; carrying its relative path and SHA256 inline. After the copy every installed
+; file is re-hashed with certutil and compared; a mismatch is printed in the
+; details pane and fails the install with error level 5. Pure CLI: no
+; MessageBox anywhere.
+!macro PVF ID REL HASH
+  nsExec::ExecToStack 'certutil -hashfile "$INSTDIR\${REL}" SHA256'
+  Pop $0
+  Pop $1
+  StrCpy $2 ""
+  ${If} $0 == 0
+    Push $1
+    Call ExtractCertutilHash
+    Pop $2
+  ${EndIf}
+  ${If} $2 == ""
+    IntOp $R9 $R9 + 1
+    DetailPrint "[verify] unreadable: ${REL}"
+  ${Else}
+    ${If} $2 != "${HASH}"
+      IntOp $R9 $R9 + 1
+      DetailPrint "[verify] mismatch: ${REL}"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+Function ExtractCertutilHash
+  ; stack: certutil output; returns the 64-char digest on line 2 ("" if absent)
+  Exch $1
+  Push $2
+  Push $3
+  StrCpy $2 0
+loop:
+  StrCpy $3 $1 1 $2
+  StrCmp $3 "" notfound
+  StrCmp $3 "$\n" found
+  IntOp $2 $2 + 1
+  Goto loop
+found:
+  IntOp $2 $2 + 1
+  StrCpy $1 $1 64 $2
+  Goto done
+notfound:
+  StrCpy $1 ""
+done:
+  Pop $3
+  Pop $2
+  Exch $1
+FunctionEnd
+
 ; ---- installer metadata ----------------------------------------------------
 Icon "${SRC_DIR}\inv.ico"
 
@@ -200,6 +251,19 @@ Section "$(INV_SEC_CORE)" SEC_CORE
   WriteRegDWORD HKLM "${UNINST_KEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKLM "${UNINST_KEY}" "EstimatedSize" $0
+
+  ; post-install verification: re-hash every payload file (spec: 安装完后校验每个文件)
+  DetailPrint "Verifying installed files"
+  StrCpy $R9 0
+  !ifndef DRYRUN
+    !include "payload_verify.nsh"
+  !endif
+  ${If} $R9 == 0
+    DetailPrint "Verify done."
+  ${Else}
+    DetailPrint "[verify] $R9 file(s) failed verification"
+    SetErrorLevel 5
+  ${EndIf}
 SectionEnd
 
 Section "$(INV_SEC_PATH)" SEC_PATH

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Ten-step acceptance run for the inv installer (CLI only, no GUI).
 
@@ -137,6 +137,9 @@ function Invoke-Cli {
   $psi.RedirectStandardError = $true
   $psi.RedirectStandardInput = $true
   $psi.CreateNoWindow = $true
+  $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+  $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
   if ($WorkingDirectory) { $psi.WorkingDirectory = $WorkingDirectory }
   $p = New-Object System.Diagnostics.Process
   $p.StartInfo = $psi
@@ -581,25 +584,25 @@ if (-not $step2ok) {
   Set-Content -LiteralPath (Join-Path $repo 'sub\beta.txt') -Value 'beta content' -Encoding UTF8
   # NOTE: "push" uploads an .ivpack to a GitHub release (network + token) and is NOT a
   # local snapshot, so this step stays offline: init -> reg (commit) -> reg subdir -> list.
-  $i = Invoke-Inv -Arguments ('init "' + $repo + '"')
+  $i = Invoke-Inv -Arguments ('-lang zh-cn init "' + $repo + '"')
   Show-CliOutput 'inv init' $i
-  $g = Invoke-Inv -Arguments ('reg "' + $repo + '"') -WorkingDirectory $repo
+  $g = Invoke-Inv -Arguments ('-lang zh-cn reg "' + $repo + '"') -WorkingDirectory $repo
   Show-CliOutput 'inv reg <repo>' $g
-  $s = Invoke-Inv -Arguments ('reg "' + (Join-Path $repo 'sub') + '"') -WorkingDirectory $repo
+  $s = Invoke-Inv -Arguments ('-lang zh-cn reg "' + (Join-Path $repo 'sub') + '"') -WorkingDirectory $repo
   Show-CliOutput 'inv reg <repo>\sub' $s
   # kernel contract (rewritten list): plain "list" is a flat branch table
   #   /  @1  <12 hex>  [system]
   #   /sub  @1  <12 hex>
   # "list -tree" keeps the branch tree, "list <branch>" lists that branch's files.
-  $l = Invoke-Inv -Arguments 'list' -WorkingDirectory $repo
+  $l = Invoke-Inv -Arguments '-lang zh-cn list' -WorkingDirectory $repo
   Show-CliOutput 'inv list' $l
-  $t = Invoke-Inv -Arguments 'list -tree' -WorkingDirectory $repo
+  $t = Invoke-Inv -Arguments '-lang zh-cn list -tree' -WorkingDirectory $repo
   Show-CliOutput 'inv list -tree' $t
-  $f = Invoke-Inv -Arguments 'list /sub' -WorkingDirectory $repo
+  $f = Invoke-Inv -Arguments '-lang zh-cn list /sub' -WorkingDirectory $repo
   Show-CliOutput 'inv list /sub' $f
   # scan_working_tree must not pick up the archive's own branches/ metadata: a fresh
   # commit has to leave the working tree clean.
-  $d = Invoke-Inv -Arguments 'diff' -WorkingDirectory $repo
+  $d = Invoke-Inv -Arguments '-lang zh-cn diff' -WorkingDirectory $repo
   Show-CliOutput 'inv diff' $d
   # new switches (0.4.0): status -short / log -oneline / list -sys / search -name.
   # Contracts observed on the 0.4.0 kernel:
@@ -607,29 +610,29 @@ if (-not $step2ok) {
   #   log -oneline   -> "@1 <8 hex> <subject>" (no ISO timestamp)
   #   list -sys      -> system branches: "branches/" tree plus releases/tag|rawdata/v1.0
   #   search -name   -> "<path>  <n>B" hits by file name (substring match, NOT a glob)
-  $ss = Invoke-Inv -Arguments 'status -short' -WorkingDirectory $repo
+  $ss = Invoke-Inv -Arguments '-lang zh-cn status -short' -WorkingDirectory $repo
   Show-CliOutput 'inv status -short' $ss
-  $lo = Invoke-Inv -Arguments 'log -oneline' -WorkingDirectory $repo
+  $lo = Invoke-Inv -Arguments '-lang zh-cn log -oneline' -WorkingDirectory $repo
   Show-CliOutput 'inv log -oneline' $lo
-  $lsys = Invoke-Inv -Arguments 'list -sys' -WorkingDirectory $repo
+  $lsys = Invoke-Inv -Arguments '-lang zh-cn list -sys' -WorkingDirectory $repo
   Show-CliOutput 'inv list -sys' $lsys
-  $sn = Invoke-Inv -Arguments 'search -name beta.txt' -WorkingDirectory $repo
+  $sn = Invoke-Inv -Arguments '-lang zh-cn search -name beta.txt' -WorkingDirectory $repo
   Show-CliOutput 'inv search -name beta.txt' $sn
-  $snm = Invoke-Inv -Arguments 'search -name zzz.txt' -WorkingDirectory $repo
+  $snm = Invoke-Inv -Arguments '-lang zh-cn search -name zzz.txt' -WorkingDirectory $repo
   Show-CliOutput 'inv search -name zzz.txt' $snm
   # 0.5.0 spec form: list defaults to the branch tree (spec L467-490); -line keeps the row form.
   $flatRoot = ($l.StdOut -match '(?m)^/(（系统分支）|\(system branch\))')
   $flatSub = ($l.StdOut -match '(?m)^\s+sub(（分支）|\(branch\))')
   $treeOk = ($t.StdOut -match 'branches/' -and $t.StdOut -match '(?m)^\s{4}sub(（分支）|\(branch\))')
   $filesOk = ($f.StdOut -match 'beta\.txt')
-  $diffClean = ($d.StdOut -match 'Nothing to do')
-  $shortOk = ($ss.StdOut.Trim() -eq '0 changed, 0 deleted')
+  $diffClean = ($d.StdOut -match '无需操作')
+  $shortOk = ($ss.StdOut.Trim() -eq '0 已变更, 0 已删除')
   $onelineOk = (($lo.StdOut -match '(?m)^@1 [0-9a-f]{8} register\s*$') -and ($lo.StdOut -notmatch '\d{4}-\d{2}-\d{2}T'))
   # 0.5.0 spec form: default list tree includes the releases/ subtree (spec L497-505);
   # -sys row form lists system branches (branches/, registry, releases/tag/v1.0, releases/rawdata/v1.0).
   $sysOk = (($lsys.StdOut -match 'branches 分支节点 /branches/') -and ($lsys.StdOut -match 'releases/tag/v1\.0') -and ($lsys.StdOut -match 'releases/rawdata/v1\.0') -and ($lsys.StdOut -match 'registry'))
-  $nameOk = (($sn.StdOut -match '(?m)^/sub\s+beta\.txt\s+\d+B\s*$') -and ($sn.StdOut -match 'Matches found: 2'))
-  $nameMissOk = (($snm.ExitCode -eq 0) -and ($snm.StdOut -match 'No matches found'))
+  $nameOk = (($sn.StdOut -match '(?m)^/sub\s+beta\.txt\s+\d+B\s*$') -and ($sn.StdOut -match '找到匹配项: 2'))
+  $nameMissOk = (($snm.ExitCode -eq 0) -and ($snm.StdOut -match '未找到匹配项'))
   if ($i.ExitCode -eq 0 -and $g.ExitCode -eq 0 -and $s.ExitCode -eq 0 -and $l.ExitCode -eq 0 -and $t.ExitCode -eq 0 -and $f.ExitCode -eq 0 -and $d.ExitCode -eq 0 -and $ss.ExitCode -eq 0 -and $lo.ExitCode -eq 0 -and $lsys.ExitCode -eq 0 -and $sn.ExitCode -eq 0 -and $snm.ExitCode -eq 0 -and $flatRoot -and $flatSub -and $treeOk -and $filesOk -and $diffClean -and $shortOk -and $onelineOk -and $sysOk -and $nameOk -and $nameMissOk) {
     Add-Result 7 'repo init/reg + list flat/tree + diff clean + new switches' 'PASS' ('repo ' + $repo)
     $step7ok = $true
@@ -647,7 +650,7 @@ if (-not $step7ok) {
   $sourceHash = (Get-FileHash -LiteralPath $alpha -Algorithm SHA256).Hash
   Set-Content -LiteralPath $alpha -Value 'mutated after snapshot' -Encoding UTF8
   # "log" prints "@<seq>  <sha>  <time>  <message>"; "rb" takes <branch> <seq>.
-  $logR = Invoke-Inv -Arguments 'log' -WorkingDirectory $repo
+  $logR = Invoke-Inv -Arguments '-lang zh-cn log' -WorkingDirectory $repo
   Show-CliOutput 'inv log' $logR
   $seq = $null
   $m = [regex]::Match($logR.StdOut, '@(\d+)')
@@ -655,7 +658,7 @@ if (-not $step7ok) {
   if (-not $seq) {
     Add-Result 8 'rb rollback hash' 'FAIL' 'could not determine a snapshot sequence from inv log'
   } else {
-    $rb = Invoke-Inv -Arguments ('rb / ' + $seq + ' -yes') -WorkingDirectory $repo
+    $rb = Invoke-Inv -Arguments ('-lang zh-cn rb / ' + $seq + ' -yes') -WorkingDirectory $repo
     Show-CliOutput ('inv rb / ' + $seq) $rb
     $afterHash = $null
     if (Test-Path -LiteralPath $alpha) { $afterHash = (Get-FileHash -LiteralPath $alpha -Algorithm SHA256).Hash }

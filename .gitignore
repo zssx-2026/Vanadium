@@ -24,3 +24,6 @@ tests/__pycache__/
 src/gen/CMakeLists.txt
 src/gen/*.cpp
 src/gen/*.h
+installer/payload_sha.nsh
+installer/payload_verify.nsh
+tools/_env.json

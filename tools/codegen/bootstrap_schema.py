@@ -29,7 +29,7 @@ LANGS = ["en", "zh-cn", "tr-cn", "am-en"]
 # simplified -> traditional pairs, space separated. Only characters that really
 # change are listed; identical characters are confirmed through IDENT below.
 S2T_PAIRS = """
-听聽 监監 级級 装裝
+听聽 监監 级級 装裝 针針
 
 书書 仓倉 储儲 总總 碍礙 访訪 调調 远遠 镜鏡 静靜 页頁 额額
 
@@ -79,7 +79,8 @@ IDENT = """
 生 折 叠 拼 音 占 位 符 数 量 域 环 境 变 量 冲 突 备 份 过 期 删 除 长 度 布 尔 值
 确 认 忽 略 强 制 覆 盖 递 归 深 浅 完 整 性 章 节 诊 断 健 康 状 自 动 复 连 通 性
 报 告 文 格 式 摘 要 镜 像 签 名 发 布 仓 库 分 支 节 点 快 照 增 量 回 滚 校 验 对 填 所 把 描 某 物 述 默
- 和 都 """
+ 和 都
+先 粘 送 能 消 """
 
 def _parse_pairs(text):
     pairs = {}
