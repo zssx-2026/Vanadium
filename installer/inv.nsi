@@ -41,7 +41,7 @@ SetCompressor /SOLID zlib
   !endif
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "0.5.0"
+  !define APP_VERSION "0.5.1"
 !endif
 
 ; A pre-release suffix ("0.5.0-snapshot.2") is split off first: the numeric
