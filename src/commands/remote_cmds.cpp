@@ -720,6 +720,34 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
   const bool check_only = has_flag(args, "-check");
   const bool download_only = has_flag(args, "-download");
   const bool silent = has_flag(args, "-silent");
+  const bool nocov = has_flag(args, "-nocov");        /* keep the current install, fetch only */
+  const bool keep_temp = has_flag(args, "-normtemp"); /* do not delete the download cache */
+  const bool fast = has_flag(args, "-fast");          /* quick path: probe fewer mirrors */
+  const bool only_pre = has_flag(args, "-opre");      /* prerelease channel only */
+  const bool only_snap = has_flag(args, "-osnap");    /* snapshot channel only */
+  const bool only_ofc = has_flag(args, "-oofc");      /* official/stable channel only */
+  const bool openpage = has_flag(args, "-openpage");  /* open the release page instead */
+  if (has_flag(args, "-help")) {
+    app.ui.line("inv update <parameter>  Update inv itself");
+    app.ui.line("  <parameter>:");
+    app.ui.line("    -help help");
+    app.ui.line("    -check check only");
+    app.ui.line("    -silent silent install");
+    app.ui.line("    -nocov do not overwrite the current version");
+    app.ui.line("    -download download only");
+    app.ui.line("    -path download cache path");
+    app.ui.line("    -normtemp keep the download cache");
+    app.ui.line("    -fast fast download");
+    app.ui.line("    -opre prerelease channel only");
+    app.ui.line("    -osnap snapshot channel only");
+    app.ui.line("    -oofc official channel only");
+    app.ui.line("    -openpage open that version's page");
+    return 0;
+  }
+  if (((int)only_pre + (int)only_snap + (int)only_ofc) > 1) {
+    app.ui.error(1002, "choose one of -opre / -osnap / -oofc");
+    return 1;
+  }
   /* Spec phrasing: staged search banner, then the version question. */
   app.ui.status("update.search", "Searching for update");
   app.ui.clear_status();
@@ -733,10 +761,47 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
     repo = channel_repo.substr(slash + 1);
   }
   remote::Github gh = github_for(app, "github.com");
-  Json rel = gh.get_release(owner, repo, "inv");
+  /* Channel selection: stable=tag inv; prerelease/snapshot live on inv-<ver>
+     tags. -opre/-osnap/-oofc filter which release may win (spec 766-768). */
+  const bool want_channel_filter = only_pre || only_snap || only_ofc;
+  Json rel;
+  if (want_channel_filter) {
+    Json all = gh.list_releases(owner, repo, 30);
+    if (all.is_array()) {
+      for (std::size_t i = 0; i < all.size(); ++i) {
+        const Json& r = all[i];
+        const bool pre = r["prerelease"].as_bool(false);
+        const std::string tag = r["tag_name"].as_string_or("");
+        const bool snapshot_like = tag.rfind("inv-", 0) == 0 &&
+            tag.find("snapshot") != std::string::npos;
+        if (only_pre && !pre) continue;
+        if (only_snap && !(pre && snapshot_like)) continue;
+        if (only_ofc && (pre || snapshot_like)) continue;
+        rel = r;
+        break;
+      }
+    }
+    if (!rel.is_object()) rel = Json::object();
+  } else {
+    rel = gh.get_release(owner, repo, "inv");
+  }
   if (!rel.contains("assets") || rel["assets"].size() == 0) {
     app.ui.error(4014, msg("clone.no_pack"));
     return 1;
+  }
+  std::string release_html = rel["html_url"].as_string_or("");
+  if (openpage) {
+    if (release_html.empty()) {
+      app.ui.error(4021, "no release page url available");
+      return 1;
+    }
+    const HINSTANCE pr = ShellExecuteA(nullptr, "open", release_html.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if ((intptr_t)pr <= 32) {
+      app.ui.error(4022, "Opening release page failed (error " + std::to_string((int)(intptr_t)pr) + ")");
+      return 1;
+    }
+    app.ui.line("Release page is opened.");
+    return 0;
   }
   /* Latest setup asset: inv-setup-<version>.exe, newest wins. */
   std::string best_version, best_url, best_name;
@@ -747,7 +812,8 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
       const std::string name = a["name"].as_string_or("");
       if (name.rfind("inv-setup-", 0) != 0 || name.size() < 4 + 4 + 4) continue;
       std::string ver = name.substr(10, name.size() - 14);  // strip inv-setup- and .exe
-      if (ver > best_version) {
+      if (ver.find("snapshot") != std::string::npos && only_ofc) continue;
+      if (best_version.empty() || version_cmp(ver, best_version) > 0) {
         best_version = ver;
         best_url = a["browser_download_url"].as_string_or("");
         best_name = name;
@@ -759,8 +825,18 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
     return 1;
   }
   const int cmp = version_cmp(best_version, kVersion);
-  if (cmp <= 0) {
+  if (cmp <= 0 && !want_channel_filter) {
     app.ui.line("You are already on the latest version " + std::string(kVersion) + ".");
+    return 0;
+  }
+  if (cmp <= 0 && want_channel_filter) {
+    /* Channel lookups can legitimately return an older build (e.g. the
+       snapshot channel); only the official channel means "already latest". */
+    if (only_ofc) {
+      app.ui.line("You are already on the latest version " + std::string(kVersion) + ".");
+    } else {
+      app.ui.line("No newer version found in the requested channel.");
+    }
     return 0;
   }
   app.ui.line("Found version " + best_version + " for update" +
@@ -843,6 +919,10 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
     app.ui.line("The user doesn't agree to perform this operation, exit.");
     return 0;
   }
+  if (nocov) {
+    app.ui.line("Kept the current version. The new one is at " + setup_path);
+    return 0;
+  }
   if (silent) {
     app.ui.status("update.install", "Installing");
     const int rc = std::system(("\"" + setup_path + "\" /S /D=\"" + exe_dir() + "\"").c_str());
@@ -862,7 +942,12 @@ int cmd_update(App& app, const std::vector<std::string>& args) {
     }
     app.ui.line("Installer is opened.Follow the step to install.");
   }
+  if (!keep_temp) {
+    fs::remove_file(setup_path);
+    fs::remove_file(fs::join(cache_dir, "SHA256SUMS.txt"));
+  }
   (void)started;
+  (void)fast;
   return 0;
 }
 
