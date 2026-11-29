@@ -6,11 +6,15 @@
 ;   makensis /V2 /DDRYRUN /DOUT_DIR=%TEMP%\inv-dryrun inv.nsi   (syntax check only)
 ;
 ; Payload layout expected under SRC_DIR (default: <repo>\dist):
-;   inv.exe
-;   vanadium.dll
+;   vanade.exe  vanade.dll  update.exe  uninstall.exe (built in)
+;   VERSION
+;   core\vanadium.dll
 ;   java\vanadium-report.jar
 ;   java\runtime\**            (jlink runtime, bin\java.exe required)
 ;   docs\**
+;   web\pages\**               (external web UI pages)
+;   data\**                    (serve data dir, sample README)
+;   data\**                    (serve data dir, sample README)
 ;
 ; The installer is a plain CLI product: no GUI pages of its own and no
 ; MessageBox calls anywhere in this script. Silent install/uninstall:
@@ -221,8 +225,13 @@ LangString INV_SHORTCUT_NAME ${LANG_TRADCHINESE} "inv 命令提示字元"
 Section "$(INV_SEC_CORE)" SEC_CORE
   SectionIn RO
   SetOutPath "$INSTDIR"
-  !insertmacro BundleFile "${SRC_DIR}\inv.exe" "inv.exe"
-  !insertmacro BundleFile "${SRC_DIR}\vanadium.dll" "vanadium.dll"
+  !insertmacro BundleFile "${SRC_DIR}\vanade.exe" "vanade.exe"
+  !insertmacro BundleFile "${SRC_DIR}\vanade.dll" "vanade.dll"
+  !insertmacro BundleFile "${SRC_DIR}\update.exe" "update.exe"
+  !insertmacro BundleFile "${SRC_DIR}\VERSION" "VERSION"
+
+  SetOutPath "$INSTDIR\core"
+  !insertmacro BundleFile "${SRC_DIR}\core\vanadium.dll" "vanadium.dll"
 
   SetOutPath "$INSTDIR\java"
   !insertmacro BundleFile "${SRC_DIR}\java\vanadium-report.jar" "vanadium-report.jar"
@@ -231,6 +240,13 @@ Section "$(INV_SEC_CORE)" SEC_CORE
 
   SetOutPath "$INSTDIR\docs"
   !insertmacro BundleTree "${SRC_DIR}\docs"
+
+  SetOutPath "$INSTDIR\web\pages"
+  !insertmacro BundleTree "${SRC_DIR}\web\pages"
+
+  SetOutPath "$INSTDIR\data"
+  !insertmacro BundleTree "${SRC_DIR}\data"
+  SetOutPath "$INSTDIR"
 
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -244,7 +260,7 @@ Section "$(INV_SEC_CORE)" SEC_CORE
   WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "${VER_FULL}"
   WriteRegStr HKLM "${UNINST_KEY}" "Publisher" "Infinity"
   WriteRegStr HKLM "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKLM "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\inv.exe"
+  WriteRegStr HKLM "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\vanade.exe"
   WriteRegStr HKLM "${UNINST_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKLM "${UNINST_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKLM "${UNINST_KEY}" "NoModify" 1
@@ -379,12 +395,16 @@ FunctionEnd
 
 ; ---- uninstall -------------------------------------------------------------
 Section "Uninstall"
-  Delete "$INSTDIR\inv.exe"
-  Delete "$INSTDIR\vanadium.dll"
-  Delete "$INSTDIR\java\vanadium-report.jar"
+  Delete "$INSTDIR\vanade.exe"
+  Delete "$INSTDIR\vanade.dll"
+  Delete "$INSTDIR\update.exe"
+  Delete "$INSTDIR\VERSION"
+  RMDir /r "$INSTDIR\core"
+  RMDir /r "$INSTDIR\web"
+  RMDir /r "$INSTDIR\data"
   RMDir /r "$INSTDIR\java\runtime"
   RMDir /r "$INSTDIR\docs"
-  RMDir "$INSTDIR\java"
+  RMDir /r "$INSTDIR\java"
   Delete "$INSTDIR\uninstall.exe"
 
   ; language independent: remove whichever shortcut name was created

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <cstring>
 #include <ctime>
 #include <map>
@@ -22,6 +23,7 @@
 #include <vector>
 
 #include "vanadium/core.h"
+#include "vanadium/platform.h"
 #include "vanadium/gen.h"
 #include "vanadium/store.h"
 #include "../core/remote/net/socket.h"
@@ -98,50 +100,95 @@ std::vector<std::string> local_addresses() {
 /* ---------- GitHub-like default pages ---------- */
 
 /* One shared shell around every page: top bar with nav links. */
+/* External page assets (component layout): web\pages\style.css is read at
+   request time from the app root (exe dir, then the archive root) so pages can
+   be restyled without rebuilding the kernel; the compiled CSS below is the
+   fallback when the external file is absent. */
+static std::string serve_exe_dir() {
+  const std::string full = platform::process::executable_path();
+  const std::size_t slash = full.find_last_of("\\/");
+  return slash == std::string::npos ? std::string() : full.substr(0, slash);
+}
+
+static std::string load_pages_css() {
+  std::string bases[2] = {serve_exe_dir(), fs::absolute(".")};
+  for (const std::string& base : bases) {
+    if (base.empty()) continue;
+    std::ifstream f(base + "/web/pages/style.css", std::ios::binary);
+    if (f.is_open()) {
+      std::string css((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+      if (!css.empty()) return css;
+    }
+  }
+  return std::string();
+}
+
+static std::string page_inline_css() {
+  std::string css;
+  css += ".btn{background:#21262d;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:2px 10px;cursor:pointer}.btn:hover{background:#30363d}";
+  css += "body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3}";
+  css += "header{background:#010409;border-bottom:1px solid #30363d;padding:0 24px;display:flex;align-items:center;gap:20px;height:56px}";
+  css += "header .logo{color:#e6edf3;font-weight:700;text-decoration:none;font-size:18px}";
+  css += "header a{color:#c9d1d9;text-decoration:none;padding:14px 8px;display:inline-block}";
+  css += "header a.on{border-bottom:2px solid #a794ff}";
+  css += "header a:hover{color:#ffffff}";
+  css += "main{max-width:980px;margin:24px auto;padding:0 16px}";
+  css += "h1{font-size:24px} h2{font-size:18px;border-bottom:1px solid #30363d;padding-bottom:8px}";
+  css += "table{border-collapse:collapse;width:100%}";
+  css += "td,th{border:1px solid #30363d;padding:6px 10px;text-align:left;font-size:14px}";
+  css += "th{background:#161b22}";
+  css += "a{color:#a794ff;text-decoration:none} a:hover{text-decoration:underline}";
+  css += ".muted{color:#8b949e}";
+  css += ".repohead{padding:16px 0;border-bottom:1px solid #30363d}";
+  css += ".repotitle{font-size:20px;font-weight:600}";
+  css += ".badge{display:inline-block;border:1px solid #30363d;border-radius:999px;padding:1px 10px;font-size:12px;color:#8b949e;margin-left:8px}";
+  css += ".pills{display:flex;gap:8px;margin-top:12px}";
+  css += ".pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #30363d;border-radius:6px;background:#21262d;padding:4px 12px;font-size:12px;color:#e6edf3;cursor:default}";
+  css += ".pill b{color:#8b949e;font-weight:500;background:#30363d;border-radius:999px;padding:0 6px}";
+  css += ".tabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid #30363d}";
+  css += ".tab{padding:8px 14px;font-size:14px;color:#e6edf3;text-decoration:none;border-bottom:2px solid transparent}";
+  css += ".tab.on{font-weight:600;border-bottom-color:#f78166}";
+  css += ".tab:hover{color:#fff}";
+  css += ".filelist{border:1px solid #30363d;border-radius:6px;margin-top:12px;overflow:hidden}";
+  css += ".filelist table{border:none;width:100%}";
+  css += ".filelist td{border:none;border-top:1px solid #21262d;padding:8px 16px;font-size:14px}";
+  css += ".filelist tr:first-child td{border-top:none;background:#161b22;color:#8b949e;font-size:12px}";
+  css += ".langbar{display:flex;height:8px;border-radius:999px;overflow:hidden;margin:8px 0}";
+  css += ".langbar span{display:block;height:100%}";
+  css += ".row{display:flex;gap:24px;align-items:flex-start}";
+  css += ".col-main{flex:1;min-width:0}.col-side{width:260px;flex-shrink:0}";
+  css += ".about h2{border:none;font-size:14px;margin-bottom:4px}";
+  css += ".commitcard{border:1px solid #30363d;border-radius:6px;padding:10px 14px;margin-top:10px;display:flex;align-items:center;gap:12px}";
+  css += ".commitcard:hover{border-color:#8b949e}";
+  css += ".commitcard .msg{flex:1;color:#e6edf3}";
+  css += ".commitcard .sha{color:#8b949e;font-size:12px}";
+  css += ".commitcard .sha a{font-family:Consolas,monospace}";
+  css += ".diffhead{background:#161b22;padding:8px 12px;border:1px solid #30363d;border-bottom:none;border-radius:6px 6px 0 0;font-family:Consolas,monospace;font-size:13px}";
+  css += ".difftable{width:100%;border-collapse:collapse;font-family:Consolas,monospace;font-size:13px;border:1px solid #30363d;border-top:none;margin-bottom:16px}";
+  css += ".difftable td{border:none;padding:1px 10px;white-space:pre-wrap;word-break:break-all}";
+  css += ".dadd{background:#033a16;color:#7ee787}.ddel{background:#67060c;color:#ffa198}.dhunk{background:#1f6feb33;color:#79c0ff}";
+  css += ".blank{border:1px dashed #30363d;border-radius:6px;padding:36px 20px;text-align:center;color:#8b949e;margin-top:16px}";
+  css += ".panel{max-width:340px;margin:40px auto;border:1px solid #30363d;border-radius:6px;padding:24px;background:#161b22}";
+  css += ".panel h1{font-size:18px;text-align:center;margin:0 0 16px}";
+  css += ".panel table{border:none}.panel td{border:none;padding:6px 4px}";
+  css += ".panel input{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:6px 10px;box-sizing:border-box}";
+  css += ".panel .btn{width:100%;padding:8px 0;background:#238636;border-color:#238636;margin-top:10px}";
+  css += ".panel .btn:hover{background:#2ea043}";
+  css += ".topic{display:inline-block;background:#1f6feb33;color:#79c0ff;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0}";
+  return css;
+}
+
 std::string page_shell(const std::string& title, const std::string& active,
                        const std::string& inner) {
   auto nav = [&](const char* href, const char* label) {
     std::string cls = (active == label) ? " class=\"on\"" : "";
     return "<a href=\"" + std::string(href) + "\"" + cls + ">" + label + "</a>";
   };
+  const std::string ext_css = load_pages_css();
   std::string s = "<!doctype html><html><head><meta charset=\"utf-8\">";
   s += "<title>" + html_escape(title) + " - inv</title>";
-  s += "<style>";
-  s += ".btn{background:#21262d;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:2px 10px;cursor:pointer}.btn:hover{background:#30363d}";
-s += "body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3}";
-  s += "header{background:#010409;border-bottom:1px solid #30363d;padding:0 24px;display:flex;align-items:center;gap:20px;height:56px}";
-  s += "header .logo{color:#e6edf3;font-weight:700;text-decoration:none;font-size:18px}";
-  s += "header a{color:#c9d1d9;text-decoration:none;padding:14px 8px;display:inline-block}";
-  s += "header a.on{border-bottom:2px solid #a794ff}";
-  s += "header a:hover{color:#ffffff}";
-  s += "main{max-width:980px;margin:24px auto;padding:0 16px}";
-  s += "h1{font-size:24px} h2{font-size:18px;border-bottom:1px solid #30363d;padding-bottom:8px}";
-  s += "table{border-collapse:collapse;width:100%}";
-  s += "td,th{border:1px solid #30363d;padding:6px 10px;text-align:left;font-size:14px}";
-  s += "th{background:#161b22}";
-  s += "a{color:#a794ff;text-decoration:none} a:hover{text-decoration:underline}";
-  s += ".muted{color:#8b949e}";
-  s += ".repohead{padding:16px 0;border-bottom:1px solid #30363d}";
-  s += ".repotitle{font-size:20px;font-weight:600}";
-  s += ".badge{display:inline-block;border:1px solid #30363d;border-radius:999px;padding:1px 10px;font-size:12px;color:#8b949e;margin-left:8px}";
-  s += ".pills{display:flex;gap:8px;margin-top:12px}";
-  s += ".pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #30363d;border-radius:6px;background:#21262d;padding:4px 12px;font-size:12px;color:#e6edf3;cursor:default}";
-  s += ".pill b{color:#8b949e;font-weight:500;background:#30363d;border-radius:999px;padding:0 6px}";
-  s += ".tabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid #30363d}";
-  s += ".tab{padding:8px 14px;font-size:14px;color:#e6edf3;text-decoration:none;border-bottom:2px solid transparent}";
-  s += ".tab.on{font-weight:600;border-bottom-color:#f78166}";
-  s += ".tab:hover{color:#fff}";
-  s += ".filelist{border:1px solid #30363d;border-radius:6px;margin-top:12px;overflow:hidden}";
-  s += ".filelist table{border:none;width:100%}";
-  s += ".filelist td{border:none;border-top:1px solid #21262d;padding:8px 16px;font-size:14px}";
-  s += ".filelist tr:first-child td{border-top:none;background:#161b22;color:#8b949e;font-size:12px}";
-  s += ".langbar{display:flex;height:8px;border-radius:999px;overflow:hidden;margin:8px 0}";
-  s += ".langbar span{display:block;height:100%}";
-  s += ".row{display:flex;gap:24px;align-items:flex-start}";
-  s += ".col-main{flex:1;min-width:0}.col-side{width:260px;flex-shrink:0}";
-  s += ".about h2{border:none;font-size:14px;margin-bottom:4px}";
-  s += ".topic{display:inline-block;background:#1f6feb33;color:#79c0ff;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0}";
-  s += "</style></head><body>";
+  s += "<style>" + (ext_css.empty() ? page_inline_css() : ext_css) +
+       "</style></head><body>";
   s += "<header><a class=\"logo\" href=\"/\">inv</a>";
   s += nav("/", "Home") + nav("/releases", "Releases") + nav("/pull-req", "Pull requests");
   s += nav("/history", "History") + nav("/api", "API");
@@ -262,16 +309,21 @@ std::string page_home(const Archive& a, const std::string& branch_path,
 
 
 std::string page_history(const Archive& a, const std::string& branch_path) {
-  std::string inner = "<h1>History <span class=\"muted\">" + html_escape(branch_path) + "</span></h1>";
   const auto hist = a.history(branch_path, 100);
-  inner += "<table><tr><th>Seq</th><th>Message</th><th>Time</th><th>Id</th></tr>";
-  for (const auto& s : hist) {
-    inner += "<tr><td>#" + std::to_string(s.seq) + "</td>";
-    inner += "<td>" + html_escape(s.message.empty() ? "(no message)" : s.message) + "</td>";
-    inner += "<td>" + html_escape(iso_time(s.time_ms)) + "</td>";
-    inner += "<td class=\"muted\">" + html_escape(s.id.substr(0, 12)) + "</td></tr>";
+  std::string inner = "<h1>Commits on " + html_escape(branch_path == "/" ? "main" : branch_path.substr(1)) +
+                      " <span class=\"muted\">" + std::to_string(hist.size()) + (a.history(branch_path, 101).size() > 100 ? "+" : "") + "</span></h1>";
+  if (hist.empty()) {
+    inner += "<div class=\"blank\">No commits yet. Make changes and run <code>inv add</code>.</div>";
+    return page_shell("History", "History", inner);
   }
-  inner += "</table>";
+  for (const auto& s : hist) {
+    inner += "<div class=\"commitcard\"><span class=\"msg\">" +
+             html_escape(s.message.empty() ? "(no message)" : s.message) +
+             "</span><span class=\"sha\"><a href=\"/commit/" + html_escape(s.id) +
+             "\">" + html_escape(s.id.substr(0, 10)) + "</a></span>" +
+             "<span class=\"sha\"># " + std::to_string(s.seq) + "</span>" +
+             "<span class=\"sha\">" + html_escape(iso_time(s.time_ms)) + "</span></div>";
+  }
   return page_shell("History", "History", inner);
 }
 
@@ -308,13 +360,15 @@ std::string page_branches(const Archive& a) {
 
 std::string page_releases(const Archive& a) {
   std::string inner = "<h1>Releases</h1>";
-  inner += "<p class=\"muted\">Releases are published with <code>inv release</code>.</p>";
+  inner += "<div class=\"blank\"><p>There aren't any releases here.</p>"
+           "<p>Create one with <code>inv release &lt;name&gt;</code> or <code>inv fork</code>.</p></div>";
   return page_shell("Releases", "Releases", inner);
 }
 
 std::string page_pullreq() {
   std::string inner = "<h1>Pull requests</h1>";
-  inner += "<p class=\"muted\">No open pull requests. Fork with <code>inv fork</code> and push back with <code>inv push</code>.</p>";
+  inner += "<div class=\"blank\"><p>No open pull requests.</p>"
+           "<p>Fork with <code>inv fork</code>, push back with <code>inv push</code>.</p></div>";
   return page_shell("Pull requests", "Pull requests", inner);
 }
 
@@ -337,18 +391,20 @@ std::string page_404(const std::string& target) {
 }
 
 std::string page_login(bool signup) {
-  std::string inner = signup ? "<h1>Sign up</h1>" : "<h1>Sign in</h1>";
+  std::string inner = "<div class=\"panel\"><h1>" + std::string(signup ? "Sign up" : "Sign in") + "</h1>";
   inner += "<form><table>";
-  inner += "<tr><td>Username</td><td><input name=\"user\"></td></tr>";
-  inner += "<tr><td>Password</td><td><input name=\"pass\" type=\"password\"></td></tr>";
-  inner += "<tr><td></td><td><button type=\"submit\">" + std::string(signup ? "Sign up" : "Sign in") + "</button></td></tr>";
+  inner += "<tr><td>Username</td><td><input name=\"user\" autocomplete=\"username\"></td></tr>";
+  inner += "<tr><td>Password</td><td><input name=\"pass\" type=\"password\" autocomplete=\"current-password\"></td></tr>";
+  inner += "<tr><td></td><td><button class=\"btn\" type=\"submit\">" + std::string(signup ? "Sign up" : "Sign in") + "</button></td></tr>";
   inner += "</table></form>";
+  inner += "<p class=\"muted\" style=\"font-size:12px;text-align:center\">Credentials are managed by <code>inv login</code> on this machine.</p></div>";
   return page_shell(signup ? "Sign up" : "Sign in", "", inner);
 }
 
 std::string page_token() {
-  std::string inner = "<h1>Token management</h1>";
+  std::string inner = "<div class=\"panel\"><h1>Personal access tokens</h1>";
   inner += "<p class=\"muted\">Tokens are managed with <code>inv login</code>; credentials never leave this machine.</p>";
+  inner += "<p class=\"muted\">Local credential hosts are listed by <code>inv remote -list</code>.</p></div>";
   return page_shell("Tokens", "", inner);
 }
 
@@ -357,6 +413,75 @@ std::string page_my(const Archive& a) {
   inner += "<p>Name: " + html_escape(a.name()) + "</p>";
   inner += "<p>Id: <code>" + html_escape(a.id()) + "</code></p>";
   return page_shell("My", "", inner);
+}
+
+/* Commit detail page: snapshot metadata plus an add/modify/delete diff
+   against the parent snapshot (GitHub-style per-file change table). */
+std::string page_commit(const Archive& a, const std::string& branch_path,
+                        const Snapshot& snap) {
+  std::string inner = "<h1>" + html_escape(snap.message.empty() ? "(no message)" : snap.message) + "</h1>";
+  inner += "<p class=\"muted\"><code>" + html_escape(snap.id.substr(0, 12)) + "</code>" +
+           (snap.parent_sha.empty() ? " <span class=\"badge\">root commit</span>" :
+            " &middot; parent <code>" + html_escape(snap.parent_sha.substr(0, 12)) + "</code>") +
+           " &middot; " + html_escape(iso_time(snap.time_ms)) +
+           " &middot; #" + std::to_string(snap.seq) + " on " +
+           html_escape(snap.branch == "/" ? "main" : snap.branch.substr(1)) + "</p>";
+  inner += "<p><a href=\"/history\">&larr; All commits on this branch</a></p>";
+
+  /* Collect the change set versus the parent snapshot. */
+  struct Change { std::string path; char kind; u64 size; std::string sha; };
+  std::vector<Change> changes;
+  {
+    std::map<std::string, std::pair<char, const Entry*>> merged;  // path -> (kind, entry)
+    for (const Entry& e : snap.entries) merged[e.path] = {'M', &e};
+    if (!snap.parent_sha.empty()) {
+      /* Walk back one parent: snapshots are per-branch, find by seq. */
+      const auto hist = a.history(snap.branch, 0);
+      for (const auto& h : hist) {
+        if (h.id != snap.parent_sha) continue;
+        for (const Entry& e : h.entries) {
+          auto it = merged.find(e.path);
+          if (it == merged.end()) merged[e.path] = {'D', &e};
+          else if (it->second.second->sha == e.sha) merged.erase(it);  // unchanged
+        }
+        break;
+      }
+    } else {
+      /* Root commit: everything is an addition. */
+      for (auto& kv : merged) kv.second.first = 'A';
+    }
+    for (const auto& kv : merged) changes.push_back({kv.first, kv.second.first,
+                                                     (u64)kv.second.second->size, kv.second.second->sha});
+  }
+  std::sort(changes.begin(), changes.end(),
+            [](const Change& x, const Change& y) { return x.path < y.path; });
+
+  u64 adds = 0, dels = 0;
+  for (const Change& c : changes) (c.kind == 'A' || c.kind == 'M' ? adds : dels) += 1;
+  inner += "<p><span class=\"badge\">" + std::to_string(changes.size()) + " changed file" +
+           (changes.size() == 1 ? "" : "s") + "</span> <span style=\"color:#7ee787\">+" +
+           std::to_string(adds) + "</span> <span style=\"color:#ffa198\">-" +
+           std::to_string(dels) + "</span></p>";
+  if (changes.empty()) {
+    inner += "<div class=\"blank\">Empty commit.</div>";
+  } else {
+    inner += "<div class=\"filelist\"><table>";
+    inner += "<tr><td style=\"width:60px\">Status</td><td>File</td><td style=\"width:110px\">Size</td></tr>";
+    for (const Change& c : changes) {
+      const char* kind = c.kind == 'A' ? "added" : (c.kind == 'D' ? "deleted" : "modified");
+      const char* color = c.kind == 'A' ? "#7ee787" : (c.kind == 'D' ? "#ffa198" : "#79c0ff");
+      inner += "<tr><td><span style=\"color:" + std::string(color) + "\">" + kind + "</span></td>";
+      if (c.kind != 'D') {
+        inner += "<td><a href=\"/files/" + html_escape(c.path) + "\">" + html_escape(c.path) + "</a> " +
+                 "<a class=\"muted\" style=\"font-size:12px\" href=\"/assets/" + html_escape(c.sha) + "\">raw</a></td>";
+      } else {
+        inner += "<td>" + html_escape(c.path) + "</td>";
+      }
+      inner += "<td class=\"muted\">" + human_size(c.size) + "</td></tr>";
+    }
+    inner += "</table></div>";
+  }
+  return page_shell("Commit " + snap.id.substr(0, 10), "History", inner);
 }
 
 /* JSON responses for the /api endpoints. */
@@ -466,9 +591,16 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
   }
   if (maxm > 0 && maxm < minm) { fail(4103, "-maxm must be >= -minm"); }
   (void)simlog; (void)lockdata; (void)automd; (void)autoagree;
-  /* Walk up from the working directory to the archive root (meta.json or
-     legacy invar.json), mirroring open_here() in commands.cpp. */
-  std::string base = fs::absolute(app.cwd);
+  /* Walk up to the archive root (meta.json or legacy invar.json), mirroring
+     open_here() in commands.cpp. A positional [path] argument starts the walk
+     there (spec: "serve [path]"); otherwise the working directory is used. */
+  std::string pos_path;
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    const std::string& raw = args[i];
+    if (raw == "-port" || raw == "-maxm" || raw == "-minm") { ++i; continue; }  /* valued flags */
+    if (!raw.empty() && raw[0] != '-') pos_path = raw;                          /* first bare token = [path] */
+  }
+  std::string base = fs::absolute(pos_path.empty() ? app.cwd : pos_path);
   std::string aroot;
   while (!base.empty()) {
     if (fs::is_file(fs::join(base, "meta.json")) || fs::is_file(fs::join(base, "invar.json"))) { aroot = base; break; }
@@ -758,6 +890,18 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
       respond(200, page_releases(a), ctype);
     } else if (target == "/pull-req") {
       respond(200, page_pullreq(), ctype);
+    } else if (starts_with(target, "/commit/")) {
+      const std::string cid = target.substr(8);
+      const auto hist = a.history(branch_path, 0);
+      const Snapshot* found = nullptr;
+      for (const Snapshot& h : hist) {
+        if (h.id.rfind(cid, 0) == 0) { found = &h; break; }   /* prefix match, 10..64 hex */
+      }
+      if (!found || cid.size() < 6) {
+        respond(404, page_404(target), ctype);
+      } else {
+        respond(200, page_commit(a, branch_path, *found), ctype);
+      }
     } else if (target == "/history") {
       respond(200, page_history(a, branch_path), ctype);
     } else if (target == "/branches") {

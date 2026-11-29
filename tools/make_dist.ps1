@@ -10,8 +10,10 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
 $Version = (Get-Content (Join-Path $Root "VERSION") -Raw).Trim()
 $Payload = @(
-  @{ Src = "shell\target\release\inv.exe";        Dst = "inv.exe" },
-  @{ Src = "build\cmake\vanadium.dll";              Dst = "vanadium.dll" },
+  @{ Src = "shell\target\release\inv.exe";        Dst = "vanade.exe" },
+  @{ Src = "shell\target\release\inv.exe";        Dst = "update.exe" },
+  @{ Src = "shell\target\release\inv.exe";        Dst = "vanade.dll" },
+  @{ Src = "build\cmake\vanadium.dll";              Dst = "core\vanadium.dll" },
   @{ Src = "java\out\vanadium-report.jar";         Dst = "java\vanadium-report.jar" }
 )
 # Rebuild the tree payloads from scratch: Copy-Item -Recurse into an existing
@@ -36,6 +38,15 @@ if (Test-Path (Join-Path $Root "java\runtime")) {
 if (Test-Path (Join-Path $Root "docs")) {
   Copy-Item -Recurse -Force (Join-Path $Root "docs") (Join-Path $Dist "docs")
 } else { Write-Output "MISSING docs"; $fail++ }
+# inv serve 页面样式覆盖（web\pages\style.css）与示例数据目录
+foreach ($sub in @("web\pages", "data")) {
+  $srcSub = Join-Path $Root $sub
+  if (Test-Path $srcSub) {
+    $dstSub = Join-Path $Dist $sub
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dstSub) | Out-Null
+    Copy-Item -Recurse -Force $srcSub (Split-Path -Parent $dstSub)
+  }
+}
 Set-Content -Path (Join-Path $Dist "VERSION") -Value $Version -NoNewline
 
 # Product icon (referenced by installer Icon/UniconIcon).
@@ -59,11 +70,15 @@ $Zip = Join-Path $Dist "inv-win64.zip"
 if (Test-Path $Zip) { Remove-Item -Force $Zip }
 $Staging = Join-Path $env:TEMP ("inv-zip-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $Staging | Out-Null
-foreach ($item in @("inv.exe", "vanadium.dll", "VERSION")) {
-  Copy-Item -Force (Join-Path $Dist $item) (Join-Path $Staging $item)
+foreach ($item in @("vanade.exe", "vanade.dll", "update.exe", "core\vanadium.dll", "VERSION")) {
+  $dstItem = Join-Path $Staging $item
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dstItem) | Out-Null
+  Copy-Item -Force (Join-Path $Dist $item) $dstItem
 }
-foreach ($dir in @("java", "docs")) {
-  Copy-Item -Recurse -Force (Join-Path $Dist $dir) (Join-Path $Staging $dir)
+foreach ($dir in @("java", "docs", "web\pages", "data")) {
+  if (Test-Path (Join-Path $Dist $dir)) {
+    Copy-Item -Recurse -Force (Join-Path $Dist $dir) (Join-Path $Staging $dir)
+  }
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($Staging, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)

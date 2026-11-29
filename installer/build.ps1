@@ -111,10 +111,13 @@ if (Test-Path -LiteralPath $expected) { Remove-Item -LiteralPath $expected -Forc
 # DRYRUN builds skip this: the manifest is a payload artifact.
 if (-not $DryRun) {
   $payloadFiles = New-Object System.Collections.Generic.List[string]
-  $payloadFiles.Add('inv.exe')
-  $payloadFiles.Add('vanadium.dll')
+  $payloadFiles.Add('vanade.exe')
+  $payloadFiles.Add('vanade.dll')
+  $payloadFiles.Add('update.exe')
+  $payloadFiles.Add('VERSION')
+  $payloadFiles.Add('core\vanadium.dll')
   $payloadFiles.Add('java\vanadium-report.jar')
-  foreach ($sub in @('java\runtime', 'docs')) {
+  foreach ($sub in @('java\runtime', 'docs', 'web\pages', 'data')) {
     Get-ChildItem -LiteralPath (Join-Path $SrcDir $sub) -Recurse -File | ForEach-Object {
       $rel = $_.FullName.Substring((Join-Path $SrcDir $sub).Length + 1)
       $payloadFiles.Add(($sub + '\' + $rel))

@@ -36,6 +36,9 @@ endif()
 # ---- generated code library (unicode tables, catalogs, self-test vectors) ----
 add_subdirectory(src/gen)
 
+# platform layer (win32 backend on Windows)
+add_subdirectory(src/platform)
+
 # ---- kernel core: platform, json, crypto, ui, i18n, settings, store, remote ----
 set(VD_CORE_SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/core.cpp"
@@ -62,6 +65,7 @@ target_include_directories(vd_core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 target_link_libraries(vd_core PUBLIC vd_gen)
+target_link_libraries(vd_core PUBLIC vd_platform)
 if(VD_HAVE_CRC64_ASM)
   target_compile_definitions(vd_core PUBLIC VD_HAVE_CRC64_ASM=1)
 endif()
