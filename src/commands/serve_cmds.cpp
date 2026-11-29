@@ -639,6 +639,9 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
     closesocket(listener);
     fail(4102, "cannot listen on port " + std::to_string(port));
   }
+  /* Non-blocking accept so the loop can poll the Ctrl+C flag (spec 720-723). */
+  u_long nonblocking = 1;
+  ioctlsocket(listener, FIONBIO, &nonblocking);
 
   /* "Start website:" block with every non-loopback local address. */
   app.ui.line("Start website:");
@@ -679,13 +682,20 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
   for (const auto& cp : custom_pages) custom_route[cp.first] = cp.second;
   for (const ServeEntry& e : entries) route["/" + e.path] = &e;
 
-  /* Serve loop. Ctrl+C arrives as the shell's interrupt handler closing the
-     process; the socket close is best effort. */
+  /* Serve loop. Ctrl+C polls the kernel cancel flag (raised by the shell's
+     console ctrl handler): print the spec exit lines, flush state, exit 130. */
   for (;;) {
+    if (vd_cancel_flag()) {
+      app.ui.line("Operation cancelled, exiting.");
+      app.ui.line("saving data...");
+      app.ui.line("data is saved.");
+      closesocket(listener);
+      return 130;
+    }
     sockaddr_in peer{};
     int peer_len = sizeof(peer);
     SOCKET cs = accept(listener, (sockaddr*)&peer, &peer_len);
-    if (cs == INVALID_SOCKET) continue;
+    if (cs == INVALID_SOCKET) { Sleep(30); continue; }
 
     /* Read the request head (request line + headers, up to 8 KiB). */
     std::string req;

@@ -109,6 +109,8 @@ pub enum LoadError {
     Invalid(&'static str),
 }
 
+pub type FnCancel = unsafe extern "system" fn();
+
 pub struct Kernel {
     #[allow(dead_code)] // keep the module handle alive for the process lifetime
     pub handle: *mut c_void,
@@ -118,6 +120,7 @@ pub struct Kernel {
     pub version: FnVersion,
     pub abi: Option<FnAbi>,
     pub self_test: FnSelfTest,
+    pub cancel: Option<FnCancel>,
 }
 
 unsafe fn sym(h: *mut c_void, name: &'static [u8]) -> *mut c_void {
@@ -139,6 +142,7 @@ pub fn load() -> Result<Kernel, LoadError> {
             let version = sym(h, b"vd_version\0");
             let self_test = sym(h, b"vd_self_test\0");
             let abi = sym(h, b"vd_abi\0");
+            let cancel = sym(h, b"vd_cancel_request\0");
 
             let missing = if create.is_null() {
                 Some("vd_create")
@@ -168,6 +172,11 @@ pub fn load() -> Result<Kernel, LoadError> {
                 } else {
                     Some(std::mem::transmute::<*mut c_void, FnAbi>(abi))
                 },
+                cancel: if cancel.is_null() {
+                    None
+                } else {
+                    Some(std::mem::transmute::<*mut c_void, FnCancel>(cancel))
+                },
                 self_test: std::mem::transmute::<*mut c_void, FnSelfTest>(self_test),
             });
         }
@@ -179,8 +188,16 @@ pub fn load() -> Result<Kernel, LoadError> {
 
 pub static CTRL_C: AtomicU32 = AtomicU32::new(0);
 
+static CANCEL_FN: std::sync::OnceLock<FnCancel> = std::sync::OnceLock::new();
+
+/// Wire the kernel cancel export into the ctrl handler (call once after load()).
+pub fn set_cancel_fn(k: &Kernel) {
+    if let Some(f) = k.cancel {
+        let _ = CANCEL_FN.set(f);
+    }
+}
+
 unsafe extern "system" fn on_ctrl(ty: u32) -> i32 {
-    // CTRL_C_EVENT only; every other console event keeps the default handling.
     if ty != 0 {
         return 0;
     }
@@ -189,16 +206,27 @@ unsafe extern "system" fn on_ctrl(ty: u32) -> i32 {
         // Second Ctrl+C: leave immediately, the kernel gets no chance to unwind.
         ExitProcess(130);
     }
-    1 // swallow the first one; the event callback answers -1 from now on
+    // First Ctrl+C: raise the kernel cancel flag so long-running loops
+    // (serve accept poll) can unwind gracefully and print the spec lines.
+    if let Some(f) = CANCEL_FN.get() {
+        (f)();
+    }
+    1 // swallowed; serve polls the flag, other commands see -1 from event_cb
 }
 
 pub fn install_ctrl_handler() -> bool {
+    // CREATE_NEW_PROCESS_GROUP children start with Ctrl+C ignored; the
+    // NULL+FALSE call restores processing (NULL+TRUE would IGNORE it).
+    unsafe { SetConsoleCtrlHandler(None, 0) };
     unsafe { SetConsoleCtrlHandler(Some(on_ctrl), 1) != 0 }
 }
 
 /// Raise the cancel flag as if Ctrl+C had been pressed (test hook).
 pub fn request_cancel() {
     CTRL_C.fetch_add(1, Ordering::SeqCst);
+    if let Some(f) = CANCEL_FN.get() {
+        unsafe { (f)(); }
+    }
 }
 
 pub fn cancel_requested() -> bool {

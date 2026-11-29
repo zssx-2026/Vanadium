@@ -1,5 +1,6 @@
 #include "vanadium/ui.h"
 
+#include <atomic>
 #include <cstring>
 
 namespace vd {
@@ -104,3 +105,17 @@ void Emitter::error(int code, const std::string& text) const {
 }
 
 }  // namespace vd
+
+/* ---- Ctrl+C flag ----------------------------------------------------- */
+
+namespace {
+std::atomic<int> g_cancel{0};
+}  // namespace
+
+void vd::vd_cancel_request() { g_cancel.store(1, std::memory_order_seq_cst); }
+bool vd::vd_cancel_flag() { return g_cancel.load(std::memory_order_seq_cst) != 0; }
+
+extern "C" {
+/* Exported for the shell: raise the kernel cancel flag (console ctrl handler). */
+void vd_cancel_request(void) { vd::vd_cancel_request(); }
+}  // extern "C"

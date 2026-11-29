@@ -92,6 +92,8 @@ fn run() -> i32 {
         }
     };
 
+    ffi::set_cancel_fn(&kernel); // wire Ctrl+C -> kernel cancel flag
+
     if env_flag("INV_SHELL_VERBOSE") {
         let version = unsafe { ffi::cstr((kernel.version)()) };
         let abi = match kernel.abi {

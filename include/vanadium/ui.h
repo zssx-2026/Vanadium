@@ -34,4 +34,9 @@ class Emitter {
   mutable bool cancelled_ = false;
 };
 
+/* Cross-command cancellation flag (Ctrl+C). The shell raises it from its
+   console ctrl handler; long-running loops (serve) poll vd_cancel_flag(). */
+void vd_cancel_request();
+bool vd_cancel_flag();
+
 }  // namespace vd

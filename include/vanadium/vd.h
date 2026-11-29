@@ -45,6 +45,8 @@ const char* vd_version(void);
 const char* vd_abi(void);
 /* Self-test entry: filter may be NULL. Returns number of failures. */
 int         vd_self_test(const char* filter, vd_event_cb cb, void* user);
+/* Raise the kernel cancel flag from the shell (console ctrl handler). */
+void        vd_cancel_request(void);
 
 #ifdef __cplusplus
 }
