@@ -124,22 +124,28 @@ bool unpack_directory(const std::string& blob, const std::string& target, std::s
   return true;
 }
 
-remote::Github github_for(App& app, const std::string& host) {
-  /* Read-only GitHub API works anonymously; only release/edit (writes) need a
-     token, and those go through github_for_write which still enforces login. */
-  return remote::Github(remote::load_token(host));
+remote::Github github_for(App& app, const std::string& url) {
+  /* Multi-host (m06187): gitee/gitcode/gitlab speak different dialects;
+     detect_host() picks the profile, the token store is already per-host. */
+  std::string owner, repo;
+  remote::parse_repo_url(url, owner, repo);
+  remote::HostProfile p = remote::detect_host(url);
+  return remote::Github(remote::load_token(p.host), p.api_base, p);
 }
 
-remote::Github github_for_write(App& app, const std::string& host) {
-  std::string token = remote::load_token(host);
+remote::Github github_for_write(App& app, const std::string& url) {
+  std::string owner, repo;
+  remote::parse_repo_url(url, owner, repo);
+  remote::HostProfile p = remote::detect_host(url);
+  std::string token = remote::load_token(p.host);
   if (token.empty()) {
     Failure f;
     f.code = 4001;
     f.message = msg("login.needed");
-    f.detail = host;
+    f.detail = p.host;
     throw f;
   }
-  return remote::Github(token);
+  return remote::Github(token, p.api_base, p);
 }
 
 std::string require_repo(App& app, const std::vector<std::string>& args, std::string& owner,
@@ -212,9 +218,15 @@ int cmd_login(App& app, const std::vector<std::string>& args) {
     }
   }
   remote::save_token(host, name, token);
-  remote::Github gh(token);
-  Json me = gh.user();
-  const std::string login = me.contains("login") ? me["login"].as_string() : std::string("?");
+  /* GitHub /user works for the login check; gitee/gitcode/gitlab use other
+     endpoints (gitee: /api/v5/user, gitlab: /user PRIVATE-TOKEN) — keep the
+     saved confirmation without a network round-trip there for now. */
+  std::string login = "?";
+  if (host == "github.com") {
+    remote::Github gh(token);
+    Json me = gh.user();
+    if (me.contains("login")) login = me["login"].as_string();
+  }
   app.ui.line(msgf2("login.saved", host, login));
   return 0;
 }
@@ -316,9 +328,9 @@ int cmd_remote(App& app, const std::vector<std::string>&) {
 int cmd_push(App& app, const std::vector<std::string>& args) {
   const i64 started = now_ms();
   std::string owner, repo;
-  require_repo(app, args, owner, repo);
+  const std::string repo_url = require_repo(app, args, owner, repo);
   Archive a = open_here(app);
-  remote::Github gh = github_for_write(app, "github.com");
+  remote::Github gh = github_for_write(app, repo_url);
 
   Json rel;
   try {
@@ -326,17 +338,22 @@ int cmd_push(App& app, const std::vector<std::string>& args) {
   } catch (const Failure&) {
     rel = gh.create_release(owner, repo, "inv-archive", "inv archive", "Vanadium archive packs", true);
   }
-  if (!rel.contains("upload_url")) {
+  /* GitHub carries an upload_url template; gitee/gitcode releases only have
+     an id and take multipart attach_files uploads (measured 2026-11-29). */
+  const bool has_template = rel.contains("upload_url") && !rel["upload_url"].as_string().empty();
+  const bool has_id = rel.contains("id") && rel["id"].is_number();
+  if (!has_template && !has_id) {
     app.ui.error(4006, msg("push.no_release"));
     return 1;
   }
-  const std::string upload_url = rel["upload_url"].as_string();
   const std::string pack = pack_directory(a.root());
   const std::string tmp = fs::join(fs::temp_dir(), "inv_" + random_hex(6) + ".ivpack");
   fs::write_file(tmp, pack);
   const std::string asset_name = "inv-" + a.name() + "-" + std::to_string(a.objects().all_objects().size()) + "-" +
                                  std::to_string(now_ms()) + ".ivpack";
-  Json asset = gh.upload_asset(upload_url, tmp, asset_name);
+  Json asset = has_template ? gh.upload_asset(rel["upload_url"].as_string(), tmp, asset_name)
+                            : gh.upload_asset_to(static_cast<long long>(rel["id"].as_int()),
+                                                 owner, repo, tmp, asset_name);
   fs::remove_file(tmp);
   const std::string state = asset.contains("state") ? asset["state"].as_string() : "?";
   app.ui.line(msgf2("push.uploaded", asset_name, state));
@@ -348,8 +365,8 @@ int cmd_push(App& app, const std::vector<std::string>& args) {
 int cmd_pull(App& app, const std::vector<std::string>& args) {
   const i64 started = now_ms();
   std::string owner, repo;
-  require_repo(app, args, owner, repo);
-  remote::Github gh = github_for(app, "github.com");
+  const std::string repo_url = require_repo(app, args, owner, repo);
+  remote::Github gh = github_for(app, repo_url);
   Json rel = gh.get_release(owner, repo, "inv-archive");
   if (!rel.contains("assets") || rel["assets"].size() == 0) {
     app.ui.error(4007, msg("pull.no_assets"));
@@ -417,7 +434,7 @@ static int cmd_clone_impl(App& app, const std::vector<std::string>& args, const 
   app.ui.status(std::string(verb) + ".into", verb_stem + "ing into " + repo);
   app.ui.clear_status();
   app.ui.line(verb_stem + "ing into " + repo + ".");
-  remote::Github gh = github_for(app, "github.com");
+  remote::Github gh = github_for(app, url);
   const i64 t_search = now_ms();
   Json rel = gh.get_release(owner, repo, "inv-archive");
   if (!rel.contains("assets") || rel["assets"].size() == 0) {
@@ -517,7 +534,7 @@ int cmd_clone(App& app, const std::vector<std::string>& args) {
 int cmd_fork(App& app, const std::vector<std::string>& args) {
   const i64 started = now_ms();
   std::string owner, repo;
-  require_repo(app, args, owner, repo);
+  const std::string repo_url = require_repo(app, args, owner, repo);
   const std::string name = opt_value(args, "-name", std::string());
   Archive a = open_here(app);
   app.ui.status("fork.connect", "Connecting");
@@ -527,7 +544,7 @@ int cmd_fork(App& app, const std::vector<std::string>& args) {
   app.ui.status("fork.into", "Forking into " + repo);
   app.ui.clear_status();
   app.ui.line("Forking into " + repo + ".");
-  remote::Github gh = github_for_write(app, "github.com");
+  remote::Github gh = github_for_write(app, repo_url);
   const i64 t_search = now_ms();
   Json rel;
   try {
@@ -535,7 +552,10 @@ int cmd_fork(App& app, const std::vector<std::string>& args) {
   } catch (const Failure&) {
     rel = gh.create_release(owner, repo, "inv-archive", "inv archive", "Vanadium archive packs", true);
   }
-  if (!rel.contains("upload_url")) {
+  /* GitHub carries an upload_url template; gitee/gitcode take attach_files. */
+  const bool fork_has_template = rel.contains("upload_url") && !rel["upload_url"].as_string().empty();
+  const bool fork_has_id = rel.contains("id") && rel["id"].is_number();
+  if (!fork_has_template && !fork_has_id) {
     app.ui.error(4006, msg("push.no_release"));
     return 1;
   }
@@ -552,7 +572,10 @@ int cmd_fork(App& app, const std::vector<std::string>& args) {
   const i64 t_upload0 = now_ms();
   const std::string asset_name = "fork-" + (name.empty() ? a.name() : name) + "-" +
                                  std::to_string(now_ms()) + ".ivpack";
-  Json asset = gh.upload_asset(rel["upload_url"].as_string(), tmp, asset_name);
+  Json asset = fork_has_template
+                   ? gh.upload_asset(rel["upload_url"].as_string(), tmp, asset_name)
+                   : gh.upload_asset_to(static_cast<long long>(rel["id"].as_int()),
+                                        owner, repo, tmp, asset_name);
   fs::remove_file(tmp);
   const i64 t_upload1 = now_ms();
   app.ui.clear_status();
@@ -583,8 +606,8 @@ int cmd_fork(App& app, const std::vector<std::string>& args) {
 
 int cmd_release(App& app, const std::vector<std::string>& args) {
   std::string owner, repo;
-  require_repo(app, args, owner, repo);
-  remote::Github gh = github_for_write(app, "github.com");
+  const std::string repo_url = require_repo(app, args, owner, repo);
+  remote::Github gh = github_for_write(app, repo_url);
   const std::string tag = opt_value(args, "-tag", "v1.0");
   const std::string title = opt_value(args, "-title", tag);
   const std::string branch = opt_value(args, "-branch", "/");
@@ -624,9 +647,11 @@ int cmd_edit(App& app, const std::vector<std::string>& args) {
   }
   if (type == "token") {
     std::string owner, repo;
-    std::string host = "github.com";
     if (remote::parse_repo_url(url, owner, repo)) {
-      remote::save_token(host, owner, opt_value(args, "-token", std::string()));
+      /* Token goes to the URL's own host (gitee.com/gitlab.com/...), matching
+         the per-host credential store used by push/pull/clone/fork. */
+      remote::HostProfile p = remote::detect_host(url);
+      remote::save_token(p.host, owner, opt_value(args, "-token", std::string()));
       app.ui.line(msgf("edit.saved", "token"));
       return 0;
     }

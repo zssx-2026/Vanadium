@@ -54,7 +54,8 @@ set(VD_CORE_SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/net/sched.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/download.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/github.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/auth.cpp")
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/auth.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/host.cpp")
 
 add_library(vd_core STATIC ${VD_CORE_SOURCES} $<TARGET_OBJECTS:vd_asm>)
 target_include_directories(vd_core PUBLIC
@@ -115,6 +116,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/probe.cpp")
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/download.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/github.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/auth.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/remote/host.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/crypto.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/gen/tables_00.cpp")
   target_include_directories(vd_probe PRIVATE

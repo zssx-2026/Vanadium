@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "core.h"
+#include "host.h"
 #include "ui.h"
 
 /* Human-readable transport backend name for the doctor output. Defined in the
@@ -77,6 +78,15 @@ bool download_segmented(const std::string& url, const std::string& out_path, int
 class Github {
  public:
   explicit Github(std::string token, std::string api_base = "https://api.github.com");
+  /* Host-aware construction: the profile (from host.h detect_host) selects the
+     wire dialect. Default stays plain GitHub. */
+  Github(std::string token, std::string api_base, struct HostProfile profile);
+  /* Upload through the host's native path (gitee/gitcode: attach_files by
+     release id; github: upload_url template). Returns the normalized asset
+     Json: {name, state, browser_download_url?}. */
+  Json upload_asset_to(long long release_id, const std::string& owner,
+                       const std::string& repo, const std::string& path,
+                       const std::string& asset_name);
   Json user();
   Json repo(const std::string& owner, const std::string& name);
   Json list_releases(const std::string& owner, const std::string& name, int per_page = 30);
@@ -93,8 +103,18 @@ class Github {
   std::string token() const { return token_; }
 
  private:
+  std::string auth_suffix() const;
+  HttpResponse auth_get(const std::string& url, const std::string& what);
+  HttpResponse auth_post(const std::string& url, const Json& body);
+  HttpResponse auth_patch(const std::string& url, const Json& body);
+  bool auth_del(const std::string& url);
+
+ public:
+
+ private:
   std::string token_;
   std::string api_;
+  HostProfile profile_{};  // {} = GitHub dialect (Bearer/UploadUrl).
 };
 
 /* Parse https://github.com/<owner>/<repo> or git@github.com:owner/repo.git */
