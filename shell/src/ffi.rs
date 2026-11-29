@@ -91,10 +91,13 @@ pub fn exe_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Search order required by the design: exe directory, then `..\lib`, then PATH.
+/// Search order required by the design: `core\` next to the exe (component
+/// layout: exe and dll live in different directories), then the exe directory
+/// itself, then `..\lib`, then PATH.
 pub fn candidates() -> Vec<PathBuf> {
     let dir = exe_dir();
     vec![
+        dir.join("core").join("vanadium.dll"),
         dir.join("vanadium.dll"),
         dir.join("..").join("lib").join("vanadium.dll"),
         PathBuf::from("vanadium.dll"),

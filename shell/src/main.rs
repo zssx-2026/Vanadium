@@ -12,6 +12,7 @@
 mod ffi;
 mod render;
 mod term;
+use crate::ffi::exe_dir;
 
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -244,10 +245,18 @@ fn parse_args() -> Result<Args, String> {
 }
 
 fn home_dir() -> String {
-    /* App data (settings, credentials, caches) lives in %APPDATA%/inv —
-       never in the user profile root or the working directory. */
+    /* Component layout (spec): user data lives in <install root>\\data\\appdata
+       when the app is deployed (a writable \\data directory next to the exe);
+    for a bare development tree it falls back to %APPDATA%\\inv. INV_HOME wins. */
     if let Some(value) = env_value("INV_HOME") {
         return value;
+    }
+    let data_root = exe_dir().join("data");
+    if data_root.is_dir() || std::fs::create_dir_all(&data_root).is_ok() {
+        let joined = data_root.join("appdata");
+        if std::fs::create_dir_all(&joined).is_ok() {
+            return joined.to_string_lossy().into_owned();
+        }
     }
     if let Some(appdata) = env_value("APPDATA") {
         let joined = format!("{}\\inv", appdata.trim_end_matches('\\'));

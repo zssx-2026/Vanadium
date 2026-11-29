@@ -82,7 +82,7 @@ SetCompressor /SOLID zlib
 
 !define APP_NAME "Infinity inv"
 !define UNINST_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\inv"
-!define APP_PATH_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\inv.exe"
+!define APP_PATH_KEY "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\vanade.exe"
 !define ENV_KEY "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 
 ; ---- payload macros --------------------------------------------------------
@@ -205,9 +205,9 @@ LangString INV_SEC_SHORTCUT ${LANG_ENGLISH}     "Command Prompt shortcut"
 LangString INV_SEC_SHORTCUT ${LANG_SIMPCHINESE} "命令提示符快捷方式"
 LangString INV_SEC_SHORTCUT ${LANG_TRADCHINESE} "命令提示字元捷徑"
 
-LangString INV_DESC_CORE     ${LANG_ENGLISH}     "inv.exe, vanadium.dll, the Java report sidecar with its runtime, and documentation."
-LangString INV_DESC_CORE     ${LANG_SIMPCHINESE} "inv.exe、vanadium.dll、Java 报告边车及其运行时，以及文档。"
-LangString INV_DESC_CORE     ${LANG_TRADCHINESE} "inv.exe、vanadium.dll、Java 報告邊車及其執行環境，以及文件。"
+LangString INV_DESC_CORE     ${LANG_ENGLISH}     "vanade.exe, vanade.dll, core\vanadium.dll, the Java report sidecar with its runtime, and documentation."
+LangString INV_DESC_CORE     ${LANG_SIMPCHINESE} "vanade.exe、vanade.dll、core\vanadium.dll、Java 报告边车及其运行时，以及文档。"
+LangString INV_DESC_CORE     ${LANG_TRADCHINESE} "vanade.exe、vanade.dll、core\vanadium.dll、Java 報告邊車及其執行環境，以及文件。"
 
 LangString INV_DESC_PATH     ${LANG_ENGLISH}     "Append the install directory to the machine PATH so 'inv' works in any shell."
 LangString INV_DESC_PATH     ${LANG_SIMPCHINESE} "将安装目录追加到系统 PATH，使任意终端都可直接运行 inv。"
@@ -252,7 +252,7 @@ Section "$(INV_SEC_CORE)" SEC_CORE
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; App Paths (Run dialog / CreateProcess lookup)
-  WriteRegStr HKLM "${APP_PATH_KEY}" "" "$INSTDIR\inv.exe"
+  WriteRegStr HKLM "${APP_PATH_KEY}" "" "$INSTDIR\vanade.exe"
   WriteRegStr HKLM "${APP_PATH_KEY}" "Path" "$INSTDIR"
 
   ; Add/Remove Programs entry

@@ -48,10 +48,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $script:Root = Split-Path -Parent $PSScriptRoot
 $script:InstallDir = Join-Path $env:ProgramFiles 'Infinity\inv'
-$script:InvExe = Join-Path $script:InstallDir 'inv.exe'
+$script:InvExe = Join-Path $script:InstallDir 'vanade.exe'
 $script:UninstallExe = Join-Path $script:InstallDir 'uninstall.exe'
 $script:UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\inv'
-$script:AppPathKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\inv.exe'
+$script:AppPathKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\vanade.exe'
 $script:EnvKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
 
 $script:Commands = @(
@@ -440,7 +440,7 @@ if (-not $step2ok) {
 
 # --- step 4: vanadium.dll is a loadable PE with exports --------------------
 $step4ok = $false
-$dll = Join-Path $script:InstallDir 'vanadium.dll'
+$dll = Join-Path $script:InstallDir 'core\vanadium.dll'
 if (-not $step2ok) {
   Add-Result 4 'vanadium.dll' 'SKIP' 'not installed'
 } elseif (-not (Test-Path -LiteralPath $dll)) {

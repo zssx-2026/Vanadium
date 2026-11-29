@@ -585,9 +585,13 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
   }
   long maxm = 0, minm = 0;
   for (std::size_t i = 0; i + 1 < args.size(); ++i) {
-    if (args[i] == "-port") port = std::atoi(args[i + 1].c_str());
-    else if (args[i] == "-maxm") maxm = std::atol(args[i + 1].c_str());
-    else if (args[i] == "-minm") minm = std::atol(args[i + 1].c_str());
+    auto flag_eq = [](const std::string& a, const char* single) {
+      std::string dd = std::string("-") + single;
+      return a == single || a == dd;  /* -port / --port both accepted */
+    };
+    if (flag_eq(args[i], "-port")) port = std::atoi(args[i + 1].c_str());
+    else if (flag_eq(args[i], "-maxm")) maxm = std::atol(args[i + 1].c_str());
+    else if (flag_eq(args[i], "-minm")) minm = std::atol(args[i + 1].c_str());
   }
   if (maxm > 0 && maxm < minm) { fail(4103, "-maxm must be >= -minm"); }
   (void)simlog; (void)lockdata; (void)automd; (void)autoagree;
@@ -597,7 +601,7 @@ int cmd_serve_impl(App& app, const std::vector<std::string>& args) {
   std::string pos_path;
   for (std::size_t i = 0; i < args.size(); ++i) {
     const std::string& raw = args[i];
-    if (raw == "-port" || raw == "-maxm" || raw == "-minm") { ++i; continue; }  /* valued flags */
+    if (raw == "-port" || raw == "--port" || raw == "-maxm" || raw == "--maxm" || raw == "-minm" || raw == "--minm") { ++i; continue; }  /* valued flags */
     if (!raw.empty() && raw[0] != '-') pos_path = raw;                          /* first bare token = [path] */
   }
   std::string base = fs::absolute(pos_path.empty() ? app.cwd : pos_path);

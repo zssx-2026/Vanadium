@@ -110,9 +110,13 @@ Write-Host ("[build] OK {0}  {1:N0} bytes  sha256={2}" -f $item.FullName, $item.
 if ($Dist) {
     $distDir = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-    $target = Join-Path $distDir 'inv.exe'
-    Copy-Item -LiteralPath $artifact -Destination $target -Force
-    Write-Host ("[build] copied -> {0}" -f $target)
+    # Component layout: vanade.exe (main), update.exe (updater entry) and
+    # vanade.dll (application dll) at the root share one cargo artifact.
+    foreach ($name in @('vanade.exe', 'update.exe', 'vanade.dll')) {
+        $target = Join-Path $distDir $name
+        Copy-Item -LiteralPath $artifact -Destination $target -Force
+        Write-Host ("[build] copied -> {0}" -f $target)
+    }
 }
 
 exit 0
