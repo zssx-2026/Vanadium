@@ -578,6 +578,14 @@ fn render_progress_line(p: &Phase, now: Instant, utf8: bool) -> String {
         "Verifying CRC64 ".to_string()
     } else if p.name == "compact.count" {
         "Counting archive files and folders".to_string()
+    } else if p.name == "rb.expand" {
+        "Expanding archive ".to_string()
+    } else if p.name == "rb.copy" {
+        "Copying to folder".to_string()
+    } else if p.name == "rb.vsha" {
+        "Verifying SHA256 ".to_string()
+    } else if p.name == "rb.vcrc" {
+        "Verifying CRC64 ".to_string()
     } else {
         String::new()
     };

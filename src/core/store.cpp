@@ -532,12 +532,14 @@ std::string Archive::commit(const std::string& path, const std::vector<Entry>& e
   return s.id;
 }
 
-void Archive::materialize(const std::string& path, i64 seq, const std::string& target, Emitter* ui) {
+void Archive::materialize(const std::string& path, i64 seq, const std::string& target,
+                          Emitter* ui, const char* phase) {
   auto snap = snapshot_at(path, seq);
   if (!snap) fail(3015, msg("store.no_snapshot"), canonical_branch(path) + "@" + std::to_string(seq));
   fs::mkdirs(target);
   const std::size_t total = snap->entries.size();
   std::size_t done = 0;
+  i64 bytes_written = 0;
   for (const auto& e : snap->entries) {
     const std::string dest = fs::join(target, e.path);
     if (e.dir) {
@@ -547,10 +549,12 @@ void Archive::materialize(const std::string& path, i64 seq, const std::string& t
       if (!objects_.get(e.sha, data)) fail(3016, msg("store.missing_object"), e.sha);
       fs::mkdirs(fs::parent(dest));
       fs::write_file_atomic(dest, data);
+      bytes_written += static_cast<i64>(data.size());
     }
     ++done;
     if (ui && total > 0 && (done % 64 == 0 || done == total)) {
-      ui->progress("materialize", static_cast<long long>(done), static_cast<long long>(total), 0, 0);
+      ui->progress(phase, static_cast<long long>(done), static_cast<long long>(total),
+                   bytes_written, 0);
     }
   }
   if (ui) ui->clear_status();

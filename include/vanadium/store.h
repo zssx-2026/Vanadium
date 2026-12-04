@@ -96,9 +96,10 @@ class Archive {
   std::string commit(const std::string& path, const std::vector<Entry>& entries,
                      const std::string& message);
 
-  /* Materialize a snapshot into a directory (rollback). */
+  /* Materialize a snapshot into a directory (rollback/compact/clone).
+     phase is the progress event name the shell renders a bar for. */
   void materialize(const std::string& path, i64 seq, const std::string& target,
-                   class Emitter* ui);
+                   class Emitter* ui, const char* phase = "materialize");
 
   /* Diff working directory against head; returns entries to add/update/delete.
      When non-null, *added receives the paths that are new since head (the rest

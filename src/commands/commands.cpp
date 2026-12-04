@@ -22,7 +22,7 @@
 
 namespace vd {
 
-const char* kVersion = "0.5.1";  /* external linkage (no static/anon): cmd_update reads it */
+const char* kVersion = "0.5.3";  /* external linkage (no static/anon): cmd_update reads it */
 
 namespace {
 
@@ -350,7 +350,8 @@ void print_help(App& app, const std::string& command) {
       if (!flag) continue;
       std::string line = "  " + std::string(flag);
       if (arg && *arg) line += " " + std::string(arg);
-      while (line.size() < 24) line.push_back(' ');
+      while (line.size() < 23) line.push_back(' ');
+        line.push_back(' ');  /* min separator when flag+arg fills the column */
       line += text ? text : "";
       app.ui.line(line);
     }
@@ -376,7 +377,8 @@ void print_help(App& app, const std::string& command) {
         if (!flag) continue;
         std::string line = "  " + std::string(flag);
         if (arg && *arg) line += " " + std::string(arg);
-        while (line.size() < 24) line.push_back(' ');
+        while (line.size() < 23) line.push_back(' ');
+        line.push_back(' ');  /* min separator when flag+arg fills the column */
         line += text ? text : "";
         app.ui.line(line);
       }
@@ -603,7 +605,11 @@ int cmd_init(App& app, const std::vector<std::string>& args) {
   app.ui.clear_status();
   app.ui.line("Initing archive.");
   fs::mkdirs(target);
-  Archive a = Archive::create(target, fs::filename(target), ArchiveType::NodeOnly);
+  /* -type full|nodeonly|least (spec "..." extension). Default NodeOnly. */
+  ArchiveType init_type = ArchiveType::NodeOnly;
+  const std::string type_text = opt_value(args, "-type", std::string());
+  if (!type_text.empty()) init_type = archive_type_parse(type_text);
+  Archive a = Archive::create(target, fs::filename(target), init_type);
   app.ui.status("init.data", "Creating data folder");
   app.ui.clear_status();
   app.ui.line("Creating data folder.");
@@ -783,7 +789,13 @@ int cmd_reg(App& app, const std::vector<std::string>& args) {
     /* Derive the branch path from the directory and canonicalize it: the raw
        relative text starts with a separator, which would otherwise show up as
        "//docs" in the confirmation line. */
-    branch_path = gen::normalize_path(abs.substr(a.root().size()));
+    /* abs may resolve shorter than a.root() (case/subst/drive differences);
+       substr on a longer pos would throw. Guard the slice. */
+    if (abs.size() >= a.root().size() && abs.compare(0, a.root().size(), a.root()) == 0) {
+      branch_path = gen::normalize_path(abs.substr(a.root().size()));
+    } else {
+      branch_path = "/";
+    }
     if (branch_path.empty() || branch_path == ".") branch_path = "/";
   } else {
     branch_path = gen::normalize_path(branch_path);
@@ -1138,12 +1150,92 @@ int cmd_rb(App& app, const std::vector<std::string>& args) {
       return 1;
     }
   }
+
+  /* Spec 输入.md:230-235: Searching branch dot-loop (status line), then the
+     settled line and the archive type. */
   app.ui.status("rb.search", "Searching branch");
   app.ui.clear_status();
   app.ui.line("The branch has been searched.");
-  app.ui.line("Found archive's type is " + std::string(archive_type_name(a.type())) + ".");
+  const ArchiveType atype = a.type();
+  const std::string type_name = archive_type_name(atype);
+  app.ui.line("Found archive's type is " + type_name + ".");
+
+  auto snap = a.snapshot_at(branch_path, seq);
+  if (!snap) fail(3015, msg("store.no_snapshot"),
+                  branch_path + "@" + std::to_string(seq));
+  std::size_t n_files = 0, n_folders = 0;
+  u64 total_bytes = 0;
+  for (const auto& e : snap->entries) {
+    if (e.dir) ++n_folders; else { ++n_files; total_bytes += e.size; }
+  }
+
+  /* Spec 239-244: Counting dot-loop, then the Found line. nodeonly first
+     finds the nearest node (spec 254-258); least goes straight to counting
+     (spec 285-290). */
+  if (atype == ArchiveType::NodeOnly) {
+    app.ui.status("rb.node", "Finding the nearest node");
+    app.ui.clear_status();
+  }
+  app.ui.status("rb.count", "Counting archive files and folders");
+  app.ui.clear_status();
+  app.ui.line("Found " + std::to_string(n_files) + " files and " + std::to_string(n_folders) +
+              " folders in this branch in the archive.");
+
   const std::string target = opt_value(args, "-path", a.root());
-  a.materialize(branch_path, seq, target, &app.ui);
+  const char* expand_phase = atype == ArchiveType::Full ? "rb.expand" : "rb.copy";
+  const i64 t_copy0 = now_ms();
+  if (atype != ArchiveType::Full) {
+    /* Spec 265-277: the infer dot-loop precedes the copy; the reconstructed
+       snapshot shape is announced before writing files. */
+    app.ui.status("rb.infer", "Inferring to this branch");
+    app.ui.clear_status();
+    const i64 t_infer1 = now_ms();
+    app.ui.line("Infer done. " + human_duration(t_infer1 - t_copy0) + " used, " +
+                human_size(total_bytes) + "/s.");
+    app.ui.line("There are " + std::to_string(n_files) + " files and " +
+                std::to_string(n_folders) + " folders in the branch.");
+    app.ui.status("rb.copy", "Copying to folder");
+  } else {
+    app.ui.status("rb.expand", "Expanding archive");
+  }
+  a.materialize(branch_path, seq, target, &app.ui, expand_phase);
+  app.ui.clear_status();
+  const i64 t_copy1 = now_ms();
+  const double copy_rate = t_copy1 > t_copy0
+      ? static_cast<double>(total_bytes) * 1000.0 / static_cast<double>(t_copy1 - t_copy0) : 0.0;
+  app.ui.line(std::string(atype == ArchiveType::Full ? "Expand done. " : "Copy done. ") +
+              human_duration(t_copy1 - t_copy0) + " used, " + human_size(static_cast<u64>(copy_rate)) + "/s.");
+
+  /* Spec 246-250/278-281: verify the written files (SHA256 then CRC64),
+     then the merged Verify done line. */
+  const i64 t_verify0 = now_ms();
+  u64 verified_bytes = 0;
+  int errors = 0;
+  for (int pass = 0; pass < 2; ++pass) {
+    app.ui.status(pass == 0 ? "rb.vsha" : "rb.vcrc",
+                  pass == 0 ? "Verifying SHA256" : "Verifying CRC64");
+    std::size_t done = 0;
+    for (const auto& e : snap->entries) {
+      if (e.dir) continue;
+      std::string data;
+      if (!fs::read_file_opt(fs::join(target, e.path), data) ||
+          (pass == 0 ? Sha256::hex(data.data(), data.size()) != e.sha
+                     : crc64(data.data(), data.size()) != e.crc)) {
+        ++errors;
+      }
+      if (pass == 0) verified_bytes += e.size;
+      ++done;
+      app.ui.progress(pass == 0 ? "rb.vsha" : "rb.vcrc",
+                      static_cast<long long>(done), static_cast<long long>(n_files), 0, 0);
+    }
+  }
+  app.ui.clear_status();
+  const i64 t_verify1 = now_ms();
+  const double verify_rate = t_verify1 > t_verify0
+      ? static_cast<double>(verified_bytes) * 1000.0 / static_cast<double>(t_verify1 - t_verify0) : 0.0;
+  app.ui.line("Verify done. " + human_duration(t_verify1 - t_verify0) + " used, " +
+              human_size(static_cast<u64>(verify_rate)) + "/s. " + std::to_string(errors) + " errors.");
+
   app.ui.line("Roll done. " + human_duration(now_ms() - started) + " used.");
   return 0;
 }

@@ -133,7 +133,18 @@
     "tr-cn": "在指定目錄初始化新存檔",
     "am-en": "Initialize a new archive in the given directory"
    },
-   "options": []
+   "options": [
+    {
+     "flag": "-type",
+     "arg": "<full|nodeonly|least>",
+     "summary": {
+      "en": "Archive layout type (default nodeonly)",
+      "zh-cn": "存档布局类型（默认 nodeonly）",
+      "tr-cn": "存檔佈局類型（默認 nodeonly）",
+      "am-en": "Archive layout type (default nodeonly)"
+     }
+    }
+   ]
   },
   {
    "name": "status",
