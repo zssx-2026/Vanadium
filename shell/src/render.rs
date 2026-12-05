@@ -586,9 +586,25 @@ fn render_progress_line(p: &Phase, now: Instant, utf8: bool) -> String {
         "Verifying SHA256 ".to_string()
     } else if p.name == "rb.vcrc" {
         "Verifying CRC64 ".to_string()
+    } else if p.name == "reg.compress" {
+        "Compressing files ".to_string()
+    } else if p.name == "reg.copy" {
+        "Copying ".to_string()
+    } else if p.name == "download.sha" {
+        "Verifying SHA256 ".to_string()
+    } else if p.name == "download.crc" {
+        "Verifying CRC64 ".to_string()
+    } else if p.name == "download.unpack" {
+        "Uncompressing files ".to_string()
     } else {
         String::new()
     };
+    /* Spec: completed thread rows settle to "100% done use:HH:MM:SS" instead
+       of a rate/ETA tail (输入.md download section). */
+    if p.name.starts_with("thread") && p.total > 0 && p.done >= p.total {
+        let elapsed = now.duration_since(p.t0).as_secs_f64() as u64;
+        return format!("{} 100% done use:{}", p.name, hms(elapsed));
+    }
     format!(
         "{}[{}] {} {} （{}） {} ETA:{}",
         prefix,

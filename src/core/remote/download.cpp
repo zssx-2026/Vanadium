@@ -374,6 +374,7 @@ bool merge_segments(Job& job) {
     return false;
   }
 
+  if (job.ui) job.ui->line("Merging the resources downloaded by each thread.");
   std::string tmp = job.out_path + ".tmp";
   FILE* out = _wfopen(detail::widen(tmp).c_str(), L"wb");
   if (!out) {
@@ -398,6 +399,8 @@ bool merge_segments(Job& job) {
         return false;
       }
       written += n;
+      if (job.ui && job.total > 0)
+        job.ui->progress("download.merge", written, job.total, written, 0);
     }
     std::fclose(in);
     fs::remove_file(seg.path);
@@ -411,6 +414,7 @@ bool merge_segments(Job& job) {
   }
   if (fs::exists(job.out_path)) fs::remove_file(job.out_path);
   fs::rename(tmp, job.out_path);
+  if (job.ui) job.ui->line("Merge resource done.");
   return true;
 }
 
@@ -557,6 +561,8 @@ bool download_segmented(const std::string& url, const std::string& out_path, int
          and single_stream carries its own retry budget, so try that instead of
          failing the command on a probe-only error. */
       if (ui) ui->clear_status();
+      if (ui) ui->line("Connected.");
+      if (ui) ui->line("Use 1 thread to download.");
       bool ok = single_stream(job, report, started);
       if (!ok && ui) ui->error(1, "download failed: " + job.error);
       return ok;
@@ -565,6 +571,8 @@ bool download_segmented(const std::string& url, const std::string& out_path, int
     if (!info.ranges || job.total == 0) {
       /* Server does not support byte ranges: one connection, one stream. */
       if (ui) ui->clear_status();
+      if (ui) ui->line("Connected.");
+      if (ui) ui->line("Use 1 thread to download.");
       bool ok = single_stream(job, report, started);
       if (!ok && ui) ui->error(1, "download failed: " + job.error);
       return ok;
@@ -575,6 +583,11 @@ bool download_segmented(const std::string& url, const std::string& out_path, int
     if (count < 1) count = 1;
     job.threads = count;
     job.split_budget = count * 4;
+    if (ui) {
+      ui->clear_status();
+      ui->line("Connected.");
+      ui->line("Use " + std::to_string(count) + " thread to download.");
+    }
 
     job.segments.reserve(static_cast<size_t>(count) * 5 + 8);
     u64 chunk = job.total / static_cast<u64>(count);

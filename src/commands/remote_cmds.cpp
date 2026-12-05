@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -274,15 +275,79 @@ int cmd_download(App& app, const std::vector<std::string>& args) {
   /* -noverify without an expected digest skips hashing altogether: a 20 GB
      asset should not be read twice just to print numbers nobody asked for. */
   const bool need_hash = !no_verify || !want_sha.empty() || !want_crc.empty();
+  /* Spec (输入.md download section): a downloaded inv pack is unpacked in the
+     Uncompressing pass, then both digests stream over the pack file. Detect
+     the container by magic, not by extension. */
+  bool is_pack = false;
+  {
+    std::ifstream in(out_path.c_str(), std::ios::binary);
+    char magic[5] = {};
+    if (in.read(magic, 5)) is_pack = std::memcmp(magic, "IVPK1", 5) == 0;
+  }
+  std::string unpack_dir;
+  std::size_t u_files = 0, u_folders = 0;
+  const i64 t_verify_start = now_ms();
+  if (is_pack) {
+    app.ui.status("download.unpack", "Uncompressing files");
+    std::string stem = url_name;
+    {
+      const std::size_t dot = stem.rfind('.');
+      if (dot != std::string::npos) stem = stem.substr(0, dot);
+    }
+    unpack_dir = fs::join(app.cwd, stem);
+    std::string why;
+    const std::string pack = fs::read_file(out_path);
+    if (!unpack_directory(pack, unpack_dir, why, &u_files, &u_folders, &app.ui,
+                          "download.unpack")) {
+      app.ui.clear_status();
+      app.ui.error(4006, "unpack failed: " + why);
+      return 1;
+    }
+    app.ui.clear_status();
+    app.ui.line("Uncompressing files done. " + std::to_string(u_files) + " files, " +
+                std::to_string(u_folders) + " folders.");
+  }
+  /* Digests stream in 1 MB chunks: two passes so each verify phase renders
+     its own full progress bar (SHA256 first, then CRC64). */
+  std::string sha;
+  u64 crc = 0;
   if (need_hash) {
+    const u64 total = fs::size(out_path);
     app.ui.status("download.sha", "Verifying SHA256");
+    {
+      Sha256 h;
+      std::ifstream in(out_path.c_str(), std::ios::binary);
+      std::vector<char> buf(1u << 20);
+      u64 off = 0;
+      while (in) {
+        in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        const std::streamsize got = in.gcount();
+        if (got <= 0) break;
+        h.update(buf.data(), static_cast<std::size_t>(got));
+        off += static_cast<u64>(got);
+        app.ui.progress("download.sha", static_cast<long long>(off),
+                        static_cast<long long>(total), static_cast<long long>(off), 0);
+      }
+      sha = h.final_hex();
+    }
+    app.ui.clear_status();
+    app.ui.status("download.crc", "Verifying CRC64");
+    {
+      std::ifstream in(out_path.c_str(), std::ios::binary);
+      std::vector<char> buf(1u << 20);
+      u64 off = 0;
+      while (in) {
+        in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        const std::streamsize got = in.gcount();
+        if (got <= 0) break;
+        crc = crc64(buf.data(), static_cast<std::size_t>(got), crc);
+        off += static_cast<u64>(got);
+        app.ui.progress("download.crc", static_cast<long long>(off),
+                        static_cast<long long>(total), static_cast<long long>(off), 0);
+      }
+    }
     app.ui.clear_status();
   }
-  const std::string data = need_hash ? fs::read_file(out_path) : std::string();
-  const std::string sha = need_hash ? Sha256::hex(data.data(), data.size()) : std::string();
-  const u64 crc = need_hash ? crc64(data.data(), data.size()) : 0;
-  app.ui.status("download.crc", "Verifying CRC64");
-  app.ui.clear_status();
   const i64 out_bytes = fs::size(out_path);
   bool verified = true;
   if (!no_verify && !want_sha.empty() && to_lower(want_sha) != sha) {
@@ -293,10 +358,14 @@ int cmd_download(App& app, const std::vector<std::string>& args) {
     app.ui.error(4005, msg("download.crc_mismatch"));
     verified = false;
   }
-  /* Spec summary: Verify Done. / Download done. / Downloaded [size]. / Used [time]s ... */
+  /* Spec summary: Verify Done. / Download done. / Downloaded [size]. / Used [time]s ...
+     The Verify row times the verify pass only (unpack included for packs),
+     with the streamed throughput. */
   if (need_hash) {
-    app.ui.line("Verify Done. " + human_duration(now_ms() - started) + " used, " +
-                human_size(out_bytes) + ". " + std::to_string(verified ? 0 : 2) + " errors.");
+    const i64 verify_ms = now_ms() - t_verify_start;
+    const u64 v_rate = verify_ms > 0 ? static_cast<u64>(out_bytes * 1000.0 / static_cast<double>(verify_ms)) : 0;
+    app.ui.line("Verify Done. " + human_duration(verify_ms) + " used, " +
+                human_size(v_rate) + "/s. " + std::to_string(verified ? 0 : 2) + " errors.");
   }
   app.ui.line("Download done.");
   app.ui.line("Downloaded " + human_size(out_bytes) + ".");
@@ -304,7 +373,7 @@ int cmd_download(App& app, const std::vector<std::string>& args) {
   const i64 conn_s = rep.connect_ms > 0 ? rep.connect_ms / 1000 : 0;
   const i64 dl_s = rep.download_ms > 0 ? rep.download_ms / 1000
                    : (rep.elapsed_ms > 0 ? rep.elapsed_ms / 1000 : (t_all_end - started) / 1000);
-  i64 verify_s = (t_all_end - started) / 1000 - conn_s - dl_s;
+  i64 verify_s = (t_all_end - t_verify_start) / 1000;
   if (verify_s < 0) verify_s = 0;
   app.ui.line("Used " + std::to_string(conn_s) + "s for connecting, " +
               std::to_string(dl_s) + "s for downloading, " +

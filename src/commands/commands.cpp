@@ -22,7 +22,7 @@
 
 namespace vd {
 
-const char* kVersion = "0.5.3";  /* external linkage (no static/anon): cmd_update reads it */
+const char* kVersion = "0.5.6";  /* external linkage (no static/anon): cmd_update reads it */
 
 namespace {
 
@@ -396,9 +396,31 @@ int cmd_version(App& app, const std::vector<std::string>&) {
   return 0;
 }
 
+/* Build stamp from __DATE__/__TIME__: "Mmm dd yyyy" / "hh:mm:ss", both
+   evaluated by the compiler in UTC. Parsed into "yyyy-mm-dd hh:mm:ss" and
+   shifted +8h to match the spec's "(UTC+8)" suffix. Same binary always
+   prints the same stamp; rebuilds track the real build time. */
+std::string build_stamp_utc8() {
+  static const char* months[] = {"Jan","Feb","Mar","Apr","May","Jun",
+                                 "Jul","Aug","Sep","Oct","Nov","Dec"};
+  const std::string d = __DATE__, t = __TIME__;
+  int mon = 0;
+  for (int i = 0; i < 12; ++i)
+    if (d.compare(0, 3, months[i]) == 0) { mon = i + 1; break; }
+  int day = std::atoi(d.c_str() + 4);
+  int year = std::atoi(d.c_str() + 7);
+  int total = std::atoi(t.c_str()) * 3600 + std::atoi(t.c_str() + 3) * 60 +
+              std::atoi(t.c_str() + 6) + 8 * 3600;  /* UTC -> UTC+8 */
+  if (total >= 86400) { total -= 86400; ++day; }
+  char buf[32];
+  std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d",
+                year, mon, day, total / 3600, (total / 60) % 60, total % 60);
+  return std::string(buf);
+}
+
 /* Spec (m04790): version banner, provenance, channel, timestamps and links.
-   The release timestamps come from the snapshot/stable schedule, not from the
-   build clock, so repeated runs on the same build print the same values. */
+   The release stamp is baked at compile time so repeated runs of the same
+   build print the same values. */
 int cmd_info(App& app, const std::vector<std::string>&) {
   const std::string v = kVersion;
   app.ui.line("INV " + v);
@@ -407,7 +429,7 @@ int cmd_info(App& app, const std::vector<std::string>&) {
   if (v.find("snapshot") != std::string::npos) channel = "Snapshot version";
   else if (v.find("-alpha") != std::string::npos || v.find("-beta") != std::string::npos) channel = "Beta version";
   app.ui.line(channel);
-  app.ui.line("Release time stamp: 2026-11-22 19:50:00 (UTC+8)");
+  app.ui.line("Release time stamp: " + build_stamp_utc8() + " (UTC+8)");
   /* Spec m05441: "Official support period:<ts1> ~ <ts2>（没有不写！）" — the
      line is omitted entirely on the pre-release channel, which has no support
      window yet. */
@@ -821,12 +843,19 @@ int cmd_reg(App& app, const std::vector<std::string>& args) {
   app.ui.status("reg.compress", "Compressing files");
   std::vector<std::string> deleted;
   auto entries = a.scan_working_tree(abs, &deleted);
+  std::size_t n_total = 0;
+  for (const auto& e : entries)
+    if (!e.dir) ++n_total;
   std::size_t n_files = 0;
+  std::uint64_t n_bytes = 0;
   for (const auto& e : entries) {
     if (e.dir) continue;
     std::string data = fs::read_file(fs::join(abs, e.path));
     a.objects().put(data);
+    n_bytes += data.size();
     ++n_files;
+    /* Spec: "Compressing files" carries the per-file progress bar. */
+    app.ui.progress("reg.compress", n_files, n_total, n_bytes, 0);
   }
   (void)n_files;  /* spec: the Compress line carries no count */
   app.ui.clear_status();
@@ -834,6 +863,9 @@ int cmd_reg(App& app, const std::vector<std::string>& args) {
 
   app.ui.status("reg.copy", "Copying");
   const std::string id = a.commit(branch_path, entries, opt_value(args, "-message", "register"));
+  /* Spec: "Copying" carries a progress bar; commit is one shot, so settle it
+     at 100% with a single frame. */
+  app.ui.progress("reg.copy", 1, 1, 0, 0);
   app.ui.clear_status();
   app.ui.line("The folder has been added.");
 
